@@ -318,19 +318,48 @@ async function fetchUniverse() {
     getJSON(root + '&filter=' + filter + '&pageSize=500&pageNumber=' + (i + 2)).catch(() => ({ result: { data: [] } }))
   ));
   const rows = [p1].concat(rest).flatMap(j => j?.result?.data || []);
+
+  // 全市场最新总市值（亿元），用于板块内按市值降序
+  const vCol = 'SECURITY_CODE,TOTAL_MARKET_CAP,TRADE_DATE';
+  const vRoot = 'https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_VALUEANALYSIS_DET&columns=' + vCol;
+  let mcapMap = new Map(), tradeDate = '';
+  try {
+    const vd = await getJSON(vRoot + '&pageSize=1&sortColumns=TRADE_DATE&sortTypes=-1');
+    tradeDate = (vd?.result?.data?.[0]?.TRADE_DATE || '').slice(0, 10);
+    if (tradeDate) {
+      const vf = `(TRADE_DATE%3D%27${tradeDate}%27)`;
+      const vp1 = await getJSON(vRoot + '&filter=' + vf + '&pageSize=500&pageNumber=1&sortColumns=TOTAL_MARKET_CAP&sortTypes=-1');
+      const vPages = Math.min(vp1?.result?.pages || 1, 30);
+      const vRest = await Promise.all(Array.from({ length: vPages - 1 }, (_, i) =>
+        getJSON(vRoot + '&filter=' + vf + '&pageSize=500&pageNumber=' + (i + 2) + '&sortColumns=TOTAL_MARKET_CAP&sortTypes=-1').catch(() => ({ result: { data: [] } }))
+      ));
+      for (const x of [vp1].concat(vRest).flatMap(j => j?.result?.data || [])) {
+        mcapMap.set(x.SECURITY_CODE, num(x.TOTAL_MARKET_CAP) / 1e8);
+      }
+    }
+  } catch (_) { /* 市值缺失时按原顺序展示 */ }
+
+  const byCap = (a, b) => (b.mcap === null ? -1 : b.mcap) - (a.mcap === null ? -1 : a.mcap);
   const groups = new Map();
   for (const r of rows) {
     const ind = r.PUBLISHNAME || '其他';
     if (!groups.has(ind)) groups.set(ind, []);
-    groups.get(ind).push({ code: r.SECURITY_CODE, name: r.SECURITY_NAME_ABBR, market: r.TRADE_MARKET || '' });
+    const cap = mcapMap.has(r.SECURITY_CODE) ? round(mcapMap.get(r.SECURITY_CODE), 1) : null;
+    groups.get(ind).push({ code: r.SECURITY_CODE, name: r.SECURITY_NAME_ABBR, market: r.TRADE_MARKET || '', mcap: cap });
   }
   const industries = [...groups.entries()]
-    .map(([name, companies]) => ({ name, count: companies.length, companies }))
+    .map(([name, companies]) => ({ name, count: companies.length, companies: companies.sort(byCap) }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'zh'));
+  const allCompanies = rows.map(r => ({
+    code: r.SECURITY_CODE, name: r.SECURITY_NAME_ABBR, market: r.TRADE_MARKET || '',
+    mcap: mcapMap.has(r.SECURITY_CODE) ? round(mcapMap.get(r.SECURITY_CODE), 1) : null
+  })).sort(byCap);
   return {
     asOf: latest,
+    tradeDate,
     total: rows.length,
     industries,
+    allCompanies,
     generatedAt: new Date().toISOString().slice(0, 16).replace('T', ' ')
   };
 }

@@ -295,7 +295,7 @@ async function loadUniverse() {
     const u = await api('/api/universe');
     state.universe = u;
     $('dir-stat').textContent = '（' + u.total + ' 家 · ' + u.industries.length + ' 个板块）';
-    $('dir-source').textContent = '来源：东方财富数据中心业绩报表（最新报告期 ' + u.asOf + '，东财二级行业分类）；目录每日缓存，点击公司即查询。';
+    $('dir-source').textContent = '来源：东方财富数据中心业绩报表（最新报告期 ' + u.asOf + '，东财二级行业分类）与估值分析明细（总市值 ' + (u.tradeDate || '—') + '）；各板块内按总市值降序排列，目录每日缓存，点击公司即查询。';
     renderDirectory();
   } catch (_) {
     const box = $('dir-body').closest('.card');
@@ -303,6 +303,10 @@ async function loadUniverse() {
   }
 }
 
+function fmtCap(v) {
+  if (v === null || v === undefined || !isFinite(v)) return '—';
+  return v >= 10000 ? (v / 10000).toFixed(2) + '万亿' : Math.round(v) + '亿';
+}
 function renderDirectory() {
   const u = state.universe;
   if (!u) return;
@@ -314,13 +318,13 @@ function renderDirectory() {
     indHtml += '<div class="ind-item ' + (state.industry === x.name ? 'on' : '') + '" data-ind="' + x.name.replace(/"/g, '&quot;') + '"><span>' + x.name + '</span><span class="n">' + x.count + '</span></div>';
   });
   $('ind-list').innerHTML = indHtml;
-  let pool = state.industry ? (u.industries.find(x => x.name === state.industry)?.companies || []) : u.industries.flatMap(x => x.companies);
+  let pool = state.industry ? (u.industries.find(x => x.name === state.industry)?.companies || []) : (u.allCompanies || u.industries.flatMap(x => x.companies));
   const cf = state.coFilter.trim().toLowerCase();
   if (cf) pool = pool.filter(c => c.name.toLowerCase().includes(cf) || c.code.includes(cf));
   const limit = 300;
   const shown = pool.slice(0, limit);
   $('co-grid').innerHTML = shown.map(c =>
-    '<button class="co-btn ' + (state.selectedCode === c.code ? 'on' : '') + '" data-code="' + c.code + '"><span>' + c.name + '</span><span class="c">' + c.code + '</span></button>'
+    '<button class="co-btn ' + (state.selectedCode === c.code ? 'on' : '') + '" data-code="' + c.code + '" title="' + c.code + ' · ' + c.name + ' · 总市值 ' + fmtCap(c.mcap) + '"><span>' + c.name + '</span><span class="c">' + fmtCap(c.mcap) + '</span></button>'
   ).join('') || '<div class="sub" style="padding:8px">无匹配公司</div>';
   $('co-hint').textContent = pool.length > limit ? ('显示前 ' + limit + ' 家，共 ' + pool.length + ' 家；输入名称或代码可缩小范围') : ('共 ' + pool.length + ' 家');
   $('ind-list').scrollTop = indTop;
