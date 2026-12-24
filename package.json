@@ -1,0 +1,13 @@
+{
+  "name": "stock-monitor-dashboard",
+  "version": "1.0.0",
+  "description": "A股上市公司监控台：资产负债表结构、TTM营收与每周总市值、阈值告警",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "private": true
+}
