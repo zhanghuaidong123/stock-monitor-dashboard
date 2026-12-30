@@ -78,6 +78,9 @@ input[type=text].dir-input:focus{border-color:var(--blue)}
 .co-btn:hover{border-color:#b9cffd;background:#f8faff}
 .co-btn.on{background:#eff4ff;border-color:#b9cffd;color:#2456c9;font-weight:600}
 .co-btn .c{color:#9ca3af;font-size:11px;font-variant-numeric:tabular-nums}
+.sort-dir{height:28px;padding:0 9px;font-size:12px;border-radius:6px}
+.sort-label{color:var(--muted);font-size:12px}
+.dir-order{color:#b45309;font-size:11px;background:#fffbeb;border:1px solid #f3d9a4;padding:1px 6px;border-radius:4px;margin-left:4px}
 .val-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px}
 .val-card{border:1px solid #eef0f3;border-radius:8px;padding:11px 13px;background:#fafbfc}
 .val-card .k{font-size:11px;color:var(--muted)}
@@ -119,6 +122,17 @@ footer{color:#9ca3af;font-size:11px;line-height:1.7;border-top:1px solid var(--l
         <div class="controls"><button class="sm on" id="dir-toggle">收起</button></div>
       </div>
       <div id="dir-body">
+        <div class="quick" style="margin:0 0 10px;align-items:center">
+          <span class="sort-label">排序：</span>
+          <div class="seg" id="sort-seg">
+            <button class="sm on" data-sort="mcap">市值</button>
+            <button class="sm" data-sort="div">股息率</button>
+            <button class="sm" data-sort="pe">PE(TTM)</button>
+            <button class="sm" data-sort="leader">各行业龙头</button>
+          </div>
+          <button class="sm sort-dir" id="sort-dir" title="切换升序/降序">降序 ↓</button>
+          <span class="sub" id="sort-note"></span>
+        </div>
         <div class="dir-layout">
           <div class="dir-side">
             <input id="ind-filter" type="text" placeholder="筛选板块…" autocomplete="off">
@@ -234,7 +248,9 @@ const state = {
   selectedCode: '',
   val: null,
   valMetric: 'pe',
-  valRange: 8
+  valRange: 8,
+  sortBy: 'mcap',
+  sortDesc: true
 };
 let bChart = null, tChart = null, valChart = null;
 
@@ -355,7 +371,7 @@ async function loadUniverse() {
     const u = await api('/api/universe');
     state.universe = u;
     $('dir-stat').textContent = '（' + u.total + ' 家 · ' + u.industries.length + ' 个板块）';
-    $('dir-source').textContent = '来源：东方财富数据中心业绩报表（最新报告期 ' + u.asOf + '，东财二级行业分类）与估值分析明细（总市值 ' + (u.tradeDate || '—') + '）；各板块内按总市值降序排列，目录快照生成于 ' + (u.generatedAt || '—') + '，点击任意公司均实时直连财报与行情。';
+    $('dir-source').textContent = '来源：东方财富数据中心业绩报表（最新报告期 ' + u.asOf + '，东财二级行业分类）与估值分析明细（总市值 ' + (u.tradeDate || '—') + '）；支持按总市值、股息率、PE(TTM) 排序及浏览各行业龙头，' + (u.metricsNote || '') + '；点击任意公司均实时直连财报与行情。';
     renderDirectory();
   } catch (_) {
     const box = $('dir-body').closest('.card');
@@ -378,15 +394,49 @@ function renderDirectory() {
     indHtml += '<div class="ind-item ' + (state.industry === x.name ? 'on' : '') + '" data-ind="' + x.name.replace(/"/g, '&quot;') + '"><span>' + x.name + '</span><span class="n">' + x.count + '</span></div>';
   });
   $('ind-list').innerHTML = indHtml;
-  let pool = state.industry ? (u.industries.find(x => x.name === state.industry)?.companies || []) : (u.allCompanies || u.industries.flatMap(x => x.companies));
+  const by = state.sortBy, desc = state.sortDesc;
+  const metricOf = c => by === 'div' ? c.div : (by === 'pe' ? c.pe : c.mcap);
+  const badgeOf = c => {
+    if (by === 'div') return c.div !== undefined && c.div !== null ? fmt(c.div, 2) + '%' : '—';
+    if (by === 'pe') return c.pe !== undefined && c.pe !== null ? 'PE ' + fmt(c.pe, 1) : '—';
+    return fmtCap(c.mcap);
+  };
+  let pool;
+  if (by === 'leader') {
+    // 各行业龙头：每个板块取市值第一的公司（已选板块时仅取该板块）
+    const inds = state.industry ? u.industries.filter(x => x.name === state.industry) : u.industries;
+    pool = inds.map(ind => {
+      const top = (ind.companies || []).slice().sort((a, b) => (b.mcap || 0) - (a.mcap || 0))[0];
+      return top ? Object.assign({ _ind: ind.name }, top) : null;
+    }).filter(Boolean);
+    pool.sort((a, b) => desc ? (b.mcap || 0) - (a.mcap || 0) : (a.mcap || 0) - (b.mcap || 0));
+  } else {
+    pool = (state.industry ? (u.industries.find(x => x.name === state.industry)?.companies || []) : (u.allCompanies || u.industries.flatMap(x => x.companies))).slice();
+    pool.sort((a, b) => {
+      const va = metricOf(a), vb = metricOf(b);
+      const aBad = va === undefined || va === null || !isFinite(va);
+      const bBad = vb === undefined || vb === null || !isFinite(vb);
+      if (aBad && bBad) return 0;
+      if (aBad) return 1;   // 缺该指标始终排末尾
+      if (bBad) return -1;
+      return desc ? vb - va : va - vb;
+    });
+  }
   const cf = state.coFilter.trim().toLowerCase();
   if (cf) pool = pool.filter(c => c.name.toLowerCase().includes(cf) || c.code.includes(cf));
   const limit = 300;
   const shown = pool.slice(0, limit);
-  $('co-grid').innerHTML = shown.map(c =>
-    '<button class="co-btn ' + (state.selectedCode === c.code ? 'on' : '') + '" data-code="' + c.code + '" title="' + c.code + ' · ' + c.name + ' · 总市值 ' + fmtCap(c.mcap) + '"><span>' + c.name + '</span><span class="c">' + fmtCap(c.mcap) + '</span></button>'
-  ).join('') || '<div class="sub" style="padding:8px">无匹配公司</div>';
+  $('co-grid').innerHTML = shown.map(c => {
+    const label = '<span>' + c.name + (c._ind ? '<span class="dir-order">' + c._ind + '</span>' : '') + '</span>';
+    const title = c.code + ' · ' + c.name + (c._ind ? ' · ' + c._ind + '龙头' : '') + ' · 总市值 ' + fmtCap(c.mcap) +
+      (c.div !== undefined && c.div !== null ? ' · 股息率 ' + fmt(c.div, 2) + '%' : '') +
+      (c.pe !== undefined && c.pe !== null ? ' · PE ' + fmt(c.pe, 1) : '');
+    return '<button class="co-btn ' + (state.selectedCode === c.code ? 'on' : '') + '" data-code="' + c.code + '" title="' + title + '">' + label + '<span class="c">' + badgeOf(c) + '</span></button>';
+  }).join('') || '<div class="sub" style="padding:8px">无匹配公司</div>';
   $('co-hint').textContent = pool.length > limit ? ('显示前 ' + limit + ' 家，共 ' + pool.length + ' 家；输入名称或代码可缩小范围') : ('共 ' + pool.length + ' 家');
+  $('sort-note').textContent = by === 'leader' ? '每板块市值第一' : (by === 'div' ? '近12个月股息率' : (by === 'pe' ? 'PE(TTM)，负值/缺失排末尾' : '总市值'));
+  $('sort-dir').textContent = desc ? '降序 ↓' : '升序 ↑';
+  $('sort-dir').style.display = by === 'leader' ? 'none' : '';
   $('ind-list').scrollTop = indTop;
   $('co-grid').scrollTop = coTop;
 }
@@ -656,6 +706,13 @@ function bindEvents() {
     loadCompany(it.dataset.code);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
+  document.querySelectorAll('#sort-seg [data-sort]').forEach(b => b.onclick = () => {
+    state.sortBy = b.dataset.sort;
+    state.sortDesc = state.sortBy === 'pe' ? false : true; // PE 默认升序(低估值优先)，其余默认降序
+    document.querySelectorAll('#sort-seg [data-sort]').forEach(x => x.classList.toggle('on', x === b));
+    renderDirectory();
+  });
+  $('sort-dir').onclick = () => { state.sortDesc = !state.sortDesc; renderDirectory(); };
   document.querySelectorAll('[data-vm]').forEach(b => b.onclick = () => {
     state.valMetric = b.dataset.vm;
     document.querySelectorAll('[data-vm]').forEach(x => x.classList.toggle('on', x === b));
