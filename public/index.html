@@ -29,7 +29,18 @@ button.sm.on{background:#eff4ff;border-color:#b9cffd;color:var(--blue);font-weig
 .suggest div:hover,.suggest div.sel{background:#eff4ff}
 .suggest .c{color:var(--muted);font-variant-numeric:tabular-nums}
 .quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
-.quick span{color:var(--muted);font-size:12px;margin-right:2px}
+.quick>span{color:var(--muted);font-size:12px;margin-right:2px}
+#quick-list{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.quick .q-item{display:inline-flex;align-items:center;border:1px solid #f3d9a4;border-radius:6px;overflow:hidden;background:#fffbeb}
+.quick .q-item button.sm{height:28px;border:0;border-radius:0;background:transparent;color:#92400e;padding:0 9px}
+.quick .q-item button.sm:hover{background:#fef3c7}
+.quick .q-item button.q-rm{height:28px;border:0;border-left:1px solid #f3d9a4;border-radius:0;background:transparent;color:#b45309;padding:0 6px;font-size:13px;line-height:1}
+.quick .q-item button.q-rm:hover{background:#fee2e2;color:#b91c1c}
+.quick .q-empty{color:#9ca3af;font-size:12px}
+.star-toggle{height:30px;padding:0 12px;font-size:12px;border-radius:6px;border:1px solid #f3d9a4;background:#fffbeb;color:#b45309;display:inline-flex;align-items:center;gap:5px}
+.star-toggle:hover{border-color:#f59e0b;background:#fef3c7}
+.star-toggle.on{background:#fef3c7;border-color:#f59e0b;color:#b45309;font-weight:600}
+.star-toggle .ico{font-size:15px;line-height:1}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:16px}
 .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .card-title{font-size:16px;font-weight:620;display:flex;align-items:center;gap:8px}
@@ -40,7 +51,7 @@ select{height:28px;padding:0 8px;border:1px solid #d1d5db;border-radius:6px;back
 .seg button{height:28px;border:0;border-radius:0;padding:0 10px;font-size:12px}
 .seg button+button{border-left:1px solid #d1d5db}
 .seg button.on{background:#eff4ff;color:var(--blue);font-weight:600}
-.snapshot-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.snapshot-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .company-name{font-size:24px;font-weight:680}
 .code-tag{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .ind-tag{font-size:12px;color:#4b5563;background:#f3f4f6;padding:2px 8px;border-radius:4px}
@@ -106,11 +117,8 @@ footer{color:#9ca3af;font-size:11px;line-height:1.7;border-top:1px solid var(--l
       </div>
       <div class="suggest" id="suggest"></div>
       <div class="quick">
-        <span>快捷：</span>
-        <button class="sm" data-code="600519">贵州茅台</button>
-        <button class="sm" data-code="300750">宁德时代</button>
-        <button class="sm" data-code="002594">比亚迪</button>
-        <button class="sm" data-code="601318">中国平安</button>
+        <span>快速访问：</span>
+        <div id="quick-list"></div>
       </div>
     </div>
   </header>
@@ -144,6 +152,7 @@ footer{color:#9ca3af;font-size:11px;line-height:1.7;border-top:1px solid var(--l
         <span class="company-name" id="c-name">—</span>
         <span class="code-tag" id="c-code">—</span>
         <span class="ind-tag" id="c-ind">—</span>
+        <button class="star-toggle" id="btn-star" type="button" title="标星后加入顶部「快速访问」"><span class="ico">☆</span><span class="txt">标星</span></button>
       </div>
       <div class="metrics" id="metrics"></div>
       <div class="source" id="snap-source"></div>
@@ -241,6 +250,69 @@ const state = {
   valRange: 8
 };
 let bChart = null, tChart = null, valChart = null, suggestIdx = -1, suggestItems = [];
+
+const STAR_KEY = 'smd_quick_stars_v1';
+const DEFAULT_STARS = [
+  { code: '600519', name: '贵州茅台' },
+  { code: '300750', name: '宁德时代' },
+  { code: '002594', name: '比亚迪' },
+  { code: '601318', name: '中国平安' }
+];
+function loadStars() {
+  try {
+    const raw = localStorage.getItem(STAR_KEY);
+    if (raw !== null) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) return arr.filter(x => x && /^\d{6}$/.test(String(x.code)) && x.name);
+    }
+  } catch (_) {}
+  saveStars(DEFAULT_STARS);
+  return DEFAULT_STARS.slice();
+}
+function saveStars(list) {
+  try { localStorage.setItem(STAR_KEY, JSON.stringify(list)); } catch (_) {}
+}
+function isStarred(code) {
+  return loadStars().some(x => x.code === String(code));
+}
+function toggleStar(code, name) {
+  code = String(code || '');
+  if (!/^\d{6}$/.test(code)) return;
+  let list = loadStars();
+  if (list.some(x => x.code === code)) {
+    list = list.filter(x => x.code !== code);
+  } else {
+    list = [{ code, name: name || code }].concat(list);
+  }
+  saveStars(list);
+  renderQuick();
+  updateStarButton();
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function renderQuick() {
+  const box = $('quick-list');
+  if (!box) return;
+  const list = loadStars();
+  if (!list.length) {
+    box.innerHTML = '<span class="q-empty">暂无标星，点击公司名旁的 ☆ 即可加入快速访问</span>';
+  } else {
+    box.innerHTML = list.map(s =>
+      '<span class="q-item"><button class="sm" data-code="' + s.code + '" title="' + escapeHtml(s.name) + ' ' + s.code + '">★ ' + escapeHtml(s.name) + '</button>' +
+      '<button class="q-rm" data-rm="' + s.code + '" title="取消标星">×</button></span>'
+    ).join('');
+  }
+  updateStarButton();
+}
+function updateStarButton() {
+  const btn = $('btn-star');
+  if (!btn) return;
+  const on = state.data && isStarred(state.data.code);
+  btn.classList.toggle('on', !!on);
+  btn.querySelector('.ico').textContent = on ? '★' : '☆';
+  btn.querySelector('.txt').textContent = on ? '已标星' : '标星';
+}
 
 const $ = id => document.getElementById(id);
 const fmt = (v, d = 2) => (v === null || v === undefined || !isFinite(v)) ? '—' : Number(v).toFixed(d);
@@ -342,6 +414,7 @@ function renderSnapshot() {
   $('c-name').textContent = d.name;
   $('c-code').textContent = d.code;
   $('c-ind').textContent = d.industry || (d.market || 'A股');
+  updateStarButton();
   const html = [
     metric('现价', q.price ? fmt(q.price) : '—', q.asOf ? ('截至 ' + q.asOf) : '', pctClass(q.changePct)),
     metric('涨跌幅', q.price ? fmtSigned(q.changePct) + '%' : '—', q.price ? (fmtSigned(q.change) + ' 元') : '', pctClass(q.changePct)),
@@ -572,9 +645,18 @@ function bindEvents() {
   document.addEventListener('click', e => {
     if (!e.target.closest('.search-wrap')) $('suggest').style.display = 'none';
   });
-  document.querySelectorAll('.quick button').forEach(b => b.onclick = () => {
-    $('q').value = b.textContent;
-    loadCompany(b.dataset.code);
+  $('btn-star').onclick = () => {
+    if (!state.data || !state.data.code) return;
+    toggleStar(state.data.code, state.data.name);
+  };
+  $('quick-list').addEventListener('click', e => {
+    const rm = e.target.closest('[data-rm]');
+    if (rm) { toggleStar(rm.dataset.rm); return; }
+    const btn = e.target.closest('[data-code]');
+    if (!btn) return;
+    const item = loadStars().find(x => x.code === btn.dataset.code);
+    $('q').value = item ? item.name : btn.textContent.replace(/^★\s*/, '');
+    loadCompany(btn.dataset.code);
   });
   $('period-sel').onchange = e => loadCompany(state.data.code, e.target.value);
   $('unit-sel').onchange = e => { state.unit = Number(e.target.value); renderBalance(); };
@@ -653,6 +735,7 @@ function submitQuery() {
 }
 
 bindEvents();
+renderQuick();
 loadUniverse();
 loadCompany('600519');
 </script>
