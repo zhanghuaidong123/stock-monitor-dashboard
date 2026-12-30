@@ -14,20 +14,10 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-ap
 header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
 h1{font-size:21px;font-weight:650;margin:0;letter-spacing:-.2px}
 .sub{color:var(--muted);font-size:12px}
-.search-wrap{position:relative;flex:1;min-width:300px;max-width:560px}
-.search-row{display:flex;gap:8px}
-input[type=text]{flex:1;height:40px;padding:0 14px;border:1px solid #d1d5db;border-radius:8px;background:#fff;font:inherit;outline:none}
-input[type=text]:focus{border-color:var(--blue)}
 button{height:40px;padding:0 15px;border:1px solid #d1d5db;border-radius:8px;background:#fff;color:var(--text);font:inherit;cursor:pointer;white-space:nowrap}
-button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:500}
 button:hover{border-color:#9ca3af}
-button.primary:hover{background:#2f62cc}
 button.sm{height:28px;padding:0 10px;font-size:12px;border-radius:6px}
 button.sm.on{background:#eff4ff;border-color:#b9cffd;color:var(--blue);font-weight:600}
-.suggest{position:absolute;left:0;right:96px;top:44px;background:#fff;border:1px solid var(--line);border-radius:8px;z-index:20;display:none;max-height:280px;overflow:auto}
-.suggest div{padding:9px 13px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
-.suggest div:hover,.suggest div.sel{background:#eff4ff}
-.suggest .c{color:var(--muted);font-variant-numeric:tabular-nums}
 .quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
 .quick>span{color:var(--muted);font-size:12px;margin-right:2px}
 #quick-list{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -76,7 +66,8 @@ th{color:var(--muted);font-weight:500;background:#fafbfc}
 .dir-layout{display:grid;grid-template-columns:210px 1fr;gap:14px}
 .dir-side{min-width:0}
 .dir-main{min-width:0}
-input[type=text].dir-input{width:100%;height:30px;padding:0 10px;font-size:12px;margin-bottom:8px}
+input[type=text].dir-input{width:100%;height:30px;padding:0 10px;font-size:12px;margin-bottom:8px;border:1px solid #d1d5db;border-radius:6px;background:#fff;font:inherit;font-size:12px;color:var(--text);outline:none}
+input[type=text].dir-input:focus{border-color:var(--blue)}
 .ind-list{max-height:240px;overflow:auto;border:1px solid #eef0f3;border-radius:8px;padding:5px}
 .ind-item{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 9px;border-radius:6px;cursor:pointer;font-size:12px;color:#374151}
 .ind-item:hover{background:#f3f4f6}
@@ -110,18 +101,14 @@ footer{color:#9ca3af;font-size:11px;line-height:1.7;border-top:1px solid var(--l
       <h1>上市公司监控台</h1>
       <div class="sub">资产负债表结构 · TTM 营收与每周总市值 · 阈值监控</div>
     </div>
-    <div class="search-wrap">
-      <div class="search-row">
-        <input id="q" type="text" placeholder="输入公司名称 / 拼音 / 6位代码，如 贵州茅台、600519" autocomplete="off">
-        <button class="primary" id="btn-query">查询</button>
-      </div>
-      <div class="suggest" id="suggest"></div>
-      <div class="quick">
-        <span>快速访问：</span>
-        <div id="quick-list"></div>
-      </div>
-    </div>
   </header>
+
+  <section class="card" id="quick-card">
+    <div class="card-head" style="margin-bottom:10px">
+      <div class="card-title"><span class="dot" style="background:#f59e0b"></span>快速访问 <span class="sub">标星的公司，点击直达</span></div>
+    </div>
+    <div class="quick" id="quick-list" style="margin-top:0"></div>
+  </section>
 
   <div class="err" id="err"></div>
   <div id="loading" class="loading hidden">正在拉取公开财务与行情数据…</div>
@@ -249,7 +236,7 @@ const state = {
   valMetric: 'pe',
   valRange: 8
 };
-let bChart = null, tChart = null, valChart = null, suggestIdx = -1, suggestItems = [];
+let bChart = null, tChart = null, valChart = null;
 
 const STAR_KEY = 'smd_quick_stars_v1';
 const DEFAULT_STARS = [
@@ -619,32 +606,6 @@ function renderValuation() {
 
 // ---------- 交互 ----------
 function bindEvents() {
-  $('btn-query').onclick = () => submitQuery();
-  $('q').addEventListener('keydown', e => {
-    if (e.key === 'ArrowDown') { suggestIdx = Math.min(suggestIdx + 1, suggestItems.length - 1); paintSuggest(); }
-    else if (e.key === 'ArrowUp') { suggestIdx = Math.max(suggestIdx - 1, 0); paintSuggest(); }
-    else if (e.key === 'Enter') {
-      if (suggestIdx >= 0 && suggestItems[suggestIdx]) choose(suggestItems[suggestIdx]);
-      else submitQuery();
-    } else if (e.key === 'Escape') { $('suggest').style.display = 'none'; }
-  });
-  let timer = null;
-  $('q').addEventListener('input', e => {
-    clearTimeout(timer);
-    const v = e.target.value.trim();
-    if (!v) { $('suggest').style.display = 'none'; return; }
-    timer = setTimeout(async () => {
-      try {
-        const list = await api('/api/search?q=' + encodeURIComponent(v));
-        suggestItems = list.slice(0, 8);
-        suggestIdx = -1;
-        paintSuggest();
-      } catch (_) { $('suggest').style.display = 'none'; }
-    }, 220);
-  });
-  document.addEventListener('click', e => {
-    if (!e.target.closest('.search-wrap')) $('suggest').style.display = 'none';
-  });
   $('btn-star').onclick = () => {
     if (!state.data || !state.data.code) return;
     toggleStar(state.data.code, state.data.name);
@@ -654,9 +615,8 @@ function bindEvents() {
     if (rm) { toggleStar(rm.dataset.rm); return; }
     const btn = e.target.closest('[data-code]');
     if (!btn) return;
-    const item = loadStars().find(x => x.code === btn.dataset.code);
-    $('q').value = item ? item.name : btn.textContent.replace(/^★\s*/, '');
     loadCompany(btn.dataset.code);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
   $('period-sel').onchange = e => loadCompany(state.data.code, e.target.value);
   $('unit-sel').onchange = e => { state.unit = Number(e.target.value); renderBalance(); };
@@ -693,7 +653,6 @@ function bindEvents() {
   $('co-grid').addEventListener('click', e => {
     const it = e.target.closest('[data-code]');
     if (!it) return;
-    $('q').value = it.dataset.code;
     loadCompany(it.dataset.code);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
@@ -708,30 +667,6 @@ function bindEvents() {
     renderValuation();
   });
   window.addEventListener('resize', () => { if (bChart) bChart.resize(); if (tChart) tChart.resize(); if (valChart) valChart.resize(); });
-}
-
-function paintSuggest() {
-  const el = $('suggest');
-  if (!suggestItems.length) { el.style.display = 'none'; return; }
-  el.innerHTML = suggestItems.map((x, i) => '<div class="' + (i === suggestIdx ? 'sel' : '') + '" data-i="' + i + '"><span>' + x.name + '</span><span class="c">' + x.code + ' · ' + x.market + '</span></div>').join('');
-  el.style.display = 'block';
-  el.querySelectorAll('div').forEach(d => d.onclick = () => choose(suggestItems[Number(d.dataset.i)]));
-}
-function choose(item) {
-  $('q').value = item.name + ' ' + item.code;
-  $('suggest').style.display = 'none';
-  loadCompany(item.code);
-}
-function submitQuery() {
-  const v = $('q').value.trim();
-  if (!v) return;
-  const m = v.match(/(\d{6})/);
-  if (m) { $('suggest').style.display = 'none'; loadCompany(m[1]); return; }
-  if (suggestItems.length) { choose(suggestItems[Math.max(0, suggestIdx)]); return; }
-  api('/api/search?q=' + encodeURIComponent(v)).then(list => {
-    if (list.length) choose(list[0]);
-    else showErr('未找到匹配公司，请尝试完整名称或 6 位代码');
-  }).catch(e => showErr(e.message));
 }
 
 bindEvents();
