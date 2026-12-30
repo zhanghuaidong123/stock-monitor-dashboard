@@ -372,6 +372,7 @@ async function loadUniverse() {
     state.universe = u;
     $('dir-stat').textContent = '（' + u.total + ' 家 · ' + u.industries.length + ' 个板块）';
     $('dir-source').textContent = '来源：东方财富数据中心业绩报表（最新报告期 ' + u.asOf + '，东财二级行业分类）与估值分析明细（总市值 ' + (u.tradeDate || '—') + '）；支持按总市值、股息率、PE(TTM) 排序及浏览各行业龙头，' + (u.metricsNote || '') + '；点击任意公司均实时直连财报与行情。';
+    if (state.data) renderSnapshot(); // universe 晚于公司快照到达时刷新股息率
     renderDirectory();
   } catch (_) {
     const box = $('dir-body').closest('.card');
@@ -445,9 +446,19 @@ function metric(k, v, s, cls) {
   return '<div class="metric"><div class="k">' + k + '</div><div class="v ' + (cls || '') + '">' + v + '</div><div class="s">' + (s || '') + '</div></div>';
 }
 
+function findUniverseCompany(code) {
+  const u = state.universe;
+  if (!u) return null;
+  if (u.byCode && u.byCode[code]) return u.byCode[code];
+  const pool = u.allCompanies || (u.industries || []).flatMap(x => x.companies || []);
+  return pool.find(c => c.code === code) || null;
+}
+
 function renderSnapshot() {
   const d = state.data, q = d.quote || {}, s = d.balance ? d.balance.summary : {};
   const ttmLast = d.ttm && d.ttm.length ? d.ttm[d.ttm.length - 1] : null;
+  const uc = findUniverseCompany(d.code);
+  const div = uc && uc.div !== undefined && uc.div !== null ? fmt(uc.div, 2) + '%' : '—';
   $('c-name').textContent = d.name;
   $('c-code').textContent = d.code;
   $('c-ind').textContent = d.industry || (d.market || 'A股');
@@ -457,13 +468,14 @@ function renderSnapshot() {
     metric('涨跌幅', q.price ? fmtSigned(q.changePct) + '%' : '—', q.price ? (fmtSigned(q.change) + ' 元') : '', pctClass(q.changePct)),
     metric('总市值', q.totalMcap ? fmt(q.totalMcap, 1) + ' 亿' : '—', '总股本 ' + (d.shares ? fmt(d.shares / 1e8, 2) + ' 亿股' : '—')),
     metric('PE(TTM)', q.peTtm ? fmt(q.peTtm, 1) : '—', 'PB ' + (q.pb ? fmt(q.pb, 2) : '—')),
+    metric('股息率', div, '近12个月'),
     metric('TTM 营收', ttmLast ? fmt(ttmLast.ttm, 1) + ' 亿' : '—', ttmLast ? ('截至 ' + ttmLast.date) : ''),
     metric('TTM 归母净利', ttmLast ? fmt(ttmLast.profitTtm, 1) + ' 亿' : '—', d.profile && d.profile.roe ? ('ROE ' + fmt(d.profile.roe, 1) + '%') : ''),
     metric('资产负债率', s.debtRatio !== undefined ? fmt(s.debtRatio, 1) + '%' : '—', d.balance ? ('报告期 ' + d.balance.reportDate) : ''),
     metric('流动比率', s.currentRatio !== undefined ? fmt(s.currentRatio, 2) : '—', '总资产 ' + (s.totalAssets !== undefined ? fmt(s.totalAssets, 1) + ' 亿' : '—'))
   ].join('');
   $('metrics').innerHTML = html;
-  $('snap-source').textContent = '来源：腾讯证券行情（实时，' + (q.asOf || '—') + '）｜东方财富数据中心（TTM / 主要指标，截至 ' + (d.ttm.length ? d.ttm[d.ttm.length - 1].date : '—') + '）';
+  $('snap-source').textContent = '来源：腾讯证券行情（实时，' + (q.asOf || '—') + '）｜东方财富数据中心（TTM / 主要指标，截至 ' + (d.ttm.length ? d.ttm[d.ttm.length - 1].date : '—') + '；股息率为近12个月现金分红比率合计）';
 }
 
 function renderBalance() {
