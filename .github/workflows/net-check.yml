@@ -1,0 +1,22 @@
+name: Upstream Reachability Check
+on:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe Eastmoney and Tencent endpoints
+        run: |
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36'
+          REF='https://emweb.securities.eastmoney.com/'
+          check() {
+            echo "=== $1 ==="
+            curl -sS -m 15 -o /tmp/resp.bin -w "HTTP=%{http_code} SIZE=%{size_download} TIME=%{time_total}s\n" \
+              -H "User-Agent: $UA" -H "Referer: $REF" "$2" || true
+            head -c 160 /tmp/resp.bin | tr -d '\r\n' ; echo ""
+          }
+          check "tencent-quote" "https://qt.gtimg.cn/q=sh600519"
+          check "tencent-weekly" "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh600519,week,,,10,"
+          check "eastmoney-search" "https://searchapi.eastmoney.com/api/suggest/get?input=600519&type=14&token=D43BF722C8E33BDC906FB84D85E326E8&count=2"
+          check "eastmoney-f10-balance" "https://emweb.securities.eastmoney.com/PC_HSF10/NewFinanceAnalysis/ZCFZBDateAjaxNew?companyType=4&reportDateType=0&reportType=1&code=SH600519"
+          check "eastmoney-datacenter-income" "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_DMSK_FN_INCOME&columns=SECURITY_CODE,REPORT_DATE&filter=(SECURITY_CODE%3D%22600519%22)&pageSize=1"
