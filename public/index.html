@@ -181,7 +181,7 @@ footer{color:#9ca3af;font-size:11px;line-height:1.7;border-top:1px solid var(--l
 
     <section class="card">
       <div class="card-head">
-        <div class="card-title"><span class="dot" style="background:#ea4b3e"></span>TTM 总营收 vs 每周总市值</div>
+        <div class="card-title"><span class="dot" style="background:#ea4b3e"></span>TTM 营收 / 归母净利 vs 每周总市值</div>
         <div class="controls">
           <div class="seg" id="range-seg">
             <button class="sm" data-range="3">近3年</button>
@@ -192,7 +192,7 @@ footer{color:#9ca3af;font-size:11px;line-height:1.7;border-top:1px solid var(--l
           <div class="seg"><button class="sm on" data-tview="chart">图</button><button class="sm" data-tview="table">表</button></div>
         </div>
       </div>
-      <div class="legend-note"><span><i style="background:#3b74e8"></i>TTM 总营收（左轴，亿元）</span><span><i style="background:#ea4b3e"></i>每周总市值（右轴，亿元）</span></div>
+      <div class="legend-note"><span><i style="background:#3b74e8"></i>TTM 总营收（左轴，亿元）</span><span><i style="background:#0d9488"></i>TTM 归母净利（左轴，亿元）</span><span><i style="background:#ea4b3e"></i>每周总市值（右轴，亿元）</span></div>
       <div id="trend-chart" class="chart tall"></div>
       <div id="trend-table" class="hidden"></div>
       <div class="source" id="trend-source"></div>
@@ -572,11 +572,12 @@ function renderTrend() {
       tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
       xAxis: { type: 'time', max: wkShow.length ? wkShow[wkShow.length - 1].date : undefined, axisLine: { lineStyle: { color: '#d1d5db' } }, axisLabel: { color: '#9ca3af', fontSize: 11 }, splitLine: { show: false } },
       yAxis: [
-        { type: 'value', name: '总营收(亿)', nameTextStyle: { color: '#9ca3af', fontSize: 11 }, splitLine: { lineStyle: { color: '#eef0f3' } }, axisLabel: { color: '#9ca3af' } },
+        { type: 'value', name: '营收/净利(亿)', nameTextStyle: { color: '#9ca3af', fontSize: 11 }, splitLine: { lineStyle: { color: '#eef0f3' } }, axisLabel: { color: '#9ca3af' } },
         { type: 'value', name: '市值(亿)', nameTextStyle: { color: '#9ca3af', fontSize: 11 }, splitLine: { show: false }, axisLabel: { color: '#9ca3af' } }
       ],
       series: [
         { name: 'TTM 总营收', type: 'bar', barWidth: 9, itemStyle: { color: '#3b74e8', borderRadius: [2, 2, 0, 0] }, data: ttmShow.map(x => [x.date, x.ttm]) },
+        { name: 'TTM 归母净利', type: 'line', yAxisIndex: 0, showSymbol: false, smooth: true, lineStyle: { color: '#0d9488', width: 2.2 }, itemStyle: { color: '#0d9488' }, data: ttmShow.map(x => [x.date, x.profitTtm]) },
         { name: '每周总市值', type: 'line', yAxisIndex: 1, showSymbol: false, lineStyle: { color: '#ea4b3e', width: 2 }, data: wkShow.map(x => [x.date, x.mcap]) }
       ]
     }, true);
