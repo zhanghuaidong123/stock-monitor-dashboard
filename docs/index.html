@@ -200,6 +200,23 @@ footer{color:#9ca3af;font-size:11px;line-height:1.7;border-top:1px solid var(--l
 
     <section class="card">
       <div class="card-head">
+        <div class="card-title"><span class="dot" style="background:#0d9488"></span>营收与利润变化</div>
+        <div class="controls">
+          <div class="seg" id="growth-range-seg">
+            <button class="sm" data-gr="8">近8期</button>
+            <button class="sm on" data-gr="12">近12期</button>
+            <button class="sm" data-gr="20">近20期</button>
+            <button class="sm" data-gr="0">全部</button>
+          </div>
+        </div>
+      </div>
+      <div class="legend-note"><span>TTM 营收与归母净利（亿元）及同比 / 环比变化</span></div>
+      <div id="growth-table"></div>
+      <div class="source" id="growth-source"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
         <div class="card-title"><span class="dot" style="background:#7c3aed"></span>PE / PB / ROE 历史分位</div>
         <div class="controls">
           <div class="seg" id="val-metric-seg">
@@ -250,7 +267,8 @@ const state = {
   valMetric: 'pe',
   valRange: 8,
   sortBy: 'mcap',
-  sortDesc: true
+  sortDesc: true,
+  growthRange: 12
 };
 let bChart = null, tChart = null, valChart = null;
 
@@ -363,6 +381,7 @@ function renderAll() {
   renderSnapshot();
   renderBalance();
   renderTrend();
+  renderGrowth();
   renderDirectory();
 }
 
@@ -576,6 +595,47 @@ function renderTrend() {
   $('trend-source').textContent = '来源：东方财富数据中心（利润表累计值差分滚动4季计算 TTM，最新 ' + (ttm.length ? ttm[ttm.length - 1].date : '—') + '）｜腾讯证券不复权周K线 × 当前总股本估算每周总市值（' + (wk.length ? wk[0].date + ' ~ ' + wk[wk.length - 1].date : '—') + '），历史股本变动未追溯调整。';
 }
 
+function pctDelta(cur, prev) {
+  if (cur === null || cur === undefined || prev === null || prev === undefined || !isFinite(cur) || !isFinite(prev) || prev === 0) return null;
+  return (cur - prev) / Math.abs(prev) * 100;
+}
+function deltaCell(v) {
+  if (v === null) return '<td>—</td>';
+  const cls = v > 0 ? 'up' : (v < 0 ? 'down' : '');
+  return '<td class="' + cls + '">' + fmtSigned(v, 1) + '%</td>';
+}
+function renderGrowth() {
+  const ttm = (state.data && state.data.ttm) || [];
+  if (!ttm.length) {
+    $('growth-table').innerHTML = '<div class="loading">暂无营收与利润数据</div>';
+    return;
+  }
+  const byDate = new Map(ttm.map(x => [x.date, x]));
+  const rowsData = ttm.map((x, i) => {
+    const prev = ttm[i - 1];
+    const yoy = byDate.get((Number(x.date.slice(0, 4)) - 1) + x.date.slice(4));
+    return {
+      date: x.date,
+      rev: x.ttm, profit: x.profitTtm,
+      revQoQ: pctDelta(x.ttm, prev && prev.ttm),
+      profitQoQ: pctDelta(x.profitTtm, prev && prev.profitTtm),
+      revYoY: pctDelta(x.ttm, yoy && yoy.ttm),
+      profitYoY: pctDelta(x.profitTtm, yoy && yoy.profitTtm)
+    };
+  });
+  const n = state.growthRange;
+  const shown = (n > 0 ? rowsData.slice(-n) : rowsData).slice().reverse();
+  let rows = '<table><thead><tr><th>报告期</th><th>TTM 营收（亿）</th><th>营收同比</th><th>营收环比</th><th>TTM 归母净利（亿）</th><th>净利同比</th><th>净利环比</th></tr></thead><tbody>';
+  shown.forEach(r => {
+    rows += '<tr><td>' + r.date + '</td><td>' + fmt(r.rev, 1) + '</td>' +
+      deltaCell(r.revYoY) + deltaCell(r.revQoQ) +
+      '<td>' + fmt(r.profit, 1) + '</td>' +
+      deltaCell(r.profitYoY) + deltaCell(r.profitQoQ) + '</tr>';
+  });
+  $('growth-table').innerHTML = rows + '</tbody></table>';
+  $('growth-source').textContent = '来源：东方财富数据中心利润表累计值差分滚动 4 季（TTM）｜同比 = 与上年同期比，环比 = 与上一报告期比；上涨为红、下跌为绿。';
+}
+
 const VAL_DEFS = [
   { k: 'pe', name: 'PE(TTM)', unit: '倍' },
   { k: 'pb', name: 'PB(MRQ)', unit: '倍' },
@@ -725,6 +785,11 @@ function bindEvents() {
     renderDirectory();
   });
   $('sort-dir').onclick = () => { state.sortDesc = !state.sortDesc; renderDirectory(); };
+  document.querySelectorAll('#growth-range-seg [data-gr]').forEach(b => b.onclick = () => {
+    state.growthRange = Number(b.dataset.gr);
+    document.querySelectorAll('#growth-range-seg [data-gr]').forEach(x => x.classList.toggle('on', x === b));
+    renderGrowth();
+  });
   document.querySelectorAll('[data-vm]').forEach(b => b.onclick = () => {
     state.valMetric = b.dataset.vm;
     document.querySelectorAll('[data-vm]').forEach(x => x.classList.toggle('on', x === b));
