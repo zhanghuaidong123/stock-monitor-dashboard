@@ -453,4 +453,8 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, '0.0.0.0', () => console.log(`stock-monitor listening on http://127.0.0.1:${PORT}`));
+module.exports = { loadCompany, loadUniverse, loadValuation, searchCompanies, normalizeCode };
+
+if (require.main === module) {
+  server.listen(PORT, '0.0.0.0', () => console.log(`stock-monitor listening on http://127.0.0.1:${PORT}`));
+}

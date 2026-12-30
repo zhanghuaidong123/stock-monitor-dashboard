@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>上市公司监控台</title>
-<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
-<script src="/echarts.min.js"></script>
+<script src="echarts.min.js"></script>
+<script src="static-adapter.js"></script>
 <style>
 :root{--bg:#f5f6f8;--card:#fff;--line:#e5e7eb;--text:#111827;--muted:#6b7280;--blue:#3b74e8;--red:#ea4b3e;--green:#16a34a;--amber:#d97706}
 *{box-sizing:border-box}
@@ -254,6 +254,7 @@ function showErr(msg) {
 }
 
 async function api(path) {
+  if (window.staticApi) return window.staticApi(path);
   const sc = new URLSearchParams(location.search).get('sharecode');
   const url = sc && !path.includes('sharecode') ? path + (path.includes('?') ? '&' : '?') + 'sharecode=' + encodeURIComponent(sc) : path;
   const r = await fetch(url);
@@ -295,7 +296,8 @@ async function loadUniverse() {
     const u = await api('/api/universe');
     state.universe = u;
     $('dir-stat').textContent = '（' + u.total + ' 家 · ' + u.industries.length + ' 个板块）';
-    $('dir-source').textContent = '来源：东方财富数据中心业绩报表（最新报告期 ' + u.asOf + '，东财二级行业分类）与估值分析明细（总市值 ' + (u.tradeDate || '—') + '）；各板块内按总市值降序排列，目录每日缓存，点击公司即查询。';
+    $('dir-source').textContent = (window.staticApi ? '【静态快照版】目录与财报快照生成于 ' + (u.generatedAt || '—') + '；点击快照内标的查看完整财报，其他标的实时直连腾讯行情（无财报）。' : '来源：') +
+      (window.staticApi ? '' : '东方财富数据中心业绩报表（最新报告期 ' + u.asOf + '，东财二级行业分类）与估值分析明细（总市值 ' + (u.tradeDate || '—') + '）；各板块内按总市值降序排列，目录每日缓存，点击公司即查询。');
     renderDirectory();
   } catch (_) {
     const box = $('dir-body').closest('.card');
