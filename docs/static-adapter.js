@@ -57,12 +57,12 @@
     if (code[0] === '0' || code[0] === '3') prefix = 'SZ';
     else if (code[0] === '4' || code[0] === '8' || code[0] === '9') prefix = 'BJ';
     if (code[0] === '9') prefix = 'SH';
-    return { code: code, prefix: prefix, tencent: prefix.toLowerCase() + code, em: prefix + code, secucode: code + '.' + prefix.toLowerCase() };
+    return { code: code, prefix: prefix, tencent: prefix.toLowerCase() + code, em: prefix + code, secucode: code + '.' + prefix };
   }
   function emGet(reportName, columns, filter, pageSize, sortColumns, sortTypes, pageNumber) {
     var qs = 'reportName=' + encodeURIComponent(reportName) +
       '&columns=' + encodeURIComponent(columns) +
-      '&filter=' + encodeURIComponent(filter) +
+      '&filter=' + filter +
       '&pageSize=' + pageSize +
       '&pageNumber=' + (pageNumber || 1);
     if (sortColumns) qs += '&sortColumns=' + encodeURIComponent(sortColumns) + '&sortTypes=' + (sortTypes || -1);
@@ -99,13 +99,26 @@
     return rows.map(function (r) { return { date: r[0], close: num(r[2]), volume: num(r[5]) }; }).filter(function (r) { return r.close > 0; });
   }
 
-  // ---------- 资产负债表（东财 F10 全字段，CORS 直连） ----------
+  // ---------- 资产负债表（东财 F10 全字段，CORS 直连；通用/银行/证券/保险四套报表） ----------
+  var BALANCE_REPORTS = [
+    'RPT_F10_FINANCE_GBALANCE', // 通用
+    'RPT_F10_FINANCE_BBALANCE', // 银行
+    'RPT_F10_FINANCE_SBALANCE', // 证券
+    'RPT_F10_FINANCE_IBALANCE'  // 保险
+  ];
   async function fetchBalance(code, period) {
-    var j = await emGet('RPT_F10_FINANCE_GBALANCE', 'ALL', '(SECUCODE%3D%22' + code + '%22)', 40, 'REPORT_DATE', -1);
-    var list = (j.result || {}).data || [];
+    var filter = '(SECUCODE%3D%22' + code + '%22)';
+    var list = [];
+    for (var i = 0; i < BALANCE_REPORTS.length; i++) {
+      try {
+        var j = await emGet(BALANCE_REPORTS[i], 'ALL', filter, 40, 'REPORT_DATE', -1);
+        list = (j.result || {}).data || [];
+        if (list.length && num(list[0].TOTAL_ASSETS) > 0) break;
+      } catch (_) { /* 试下一套报表 */ }
+    }
     if (!list.length) throw new Error('未获取到资产负债表');
     var pick = list.find(function (x) { return (x.REPORT_DATE || '').slice(0, 10) === period; }) || list[0];
-    if (!pick.TOTAL_ASSETS) throw new Error('未获取到资产负债表');
+    if (!num(pick.TOTAL_ASSETS)) throw new Error('未获取到资产负债表');
     return {
       reportDate: (pick.REPORT_DATE || '').slice(0, 10),
       reportName: pick.REPORT_DATE_NAME || '',
