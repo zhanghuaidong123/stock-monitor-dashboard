@@ -296,8 +296,7 @@ async function loadUniverse() {
     const u = await api('/api/universe');
     state.universe = u;
     $('dir-stat').textContent = '（' + u.total + ' 家 · ' + u.industries.length + ' 个板块）';
-    $('dir-source').textContent = (window.staticApi ? '【静态快照版】目录与财报快照生成于 ' + (u.generatedAt || '—') + '；点击快照内标的查看完整财报，其他标的实时直连腾讯行情（无财报）。' : '来源：') +
-      (window.staticApi ? '' : '东方财富数据中心业绩报表（最新报告期 ' + u.asOf + '，东财二级行业分类）与估值分析明细（总市值 ' + (u.tradeDate || '—') + '）；各板块内按总市值降序排列，目录每日缓存，点击公司即查询。');
+    $('dir-source').textContent = '来源：东方财富数据中心业绩报表（最新报告期 ' + u.asOf + '，东财二级行业分类）与估值分析明细（总市值 ' + (u.tradeDate || '—') + '）；各板块内按总市值降序排列，目录快照生成于 ' + (u.generatedAt || '—') + '，点击任意公司均实时直连财报与行情。';
     renderDirectory();
   } catch (_) {
     const box = $('dir-body').closest('.card');
