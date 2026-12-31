@@ -157,11 +157,9 @@ footer{color:#9ca3af;font-size:11px;line-height:1.7;border-top:1px solid var(--l
         </div>
         <div class="dir-layout">
           <div class="dir-side">
-            <input id="ind-filter" type="text" placeholder="筛选板块…" autocomplete="off">
             <div id="ind-list" class="ind-list"></div>
           </div>
           <div class="dir-main">
-            <input id="co-filter" type="text" placeholder="筛选公司名称 / 代码…" autocomplete="off">
             <div id="co-grid" class="co-grid"></div>
             <div class="sub" id="co-hint" style="margin-top:6px"></div>
           </div>
@@ -984,8 +982,6 @@ function bindEvents() {
     btn.classList.toggle('on', !hide);
     btn.textContent = hide ? '展开' : '收起';
   };
-  $('ind-filter').addEventListener('input', e => { state.indFilter = e.target.value; renderDirectory(); });
-  $('co-filter').addEventListener('input', e => { state.coFilter = e.target.value; renderDirectory(); });
   $('ind-list').addEventListener('click', e => {
     const it = e.target.closest('[data-ind]');
     if (!it) return;
