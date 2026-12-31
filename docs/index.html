@@ -81,6 +81,13 @@ input[type=text].dir-input:focus{border-color:var(--blue)}
 .sort-dir{height:28px;padding:0 9px;font-size:12px;border-radius:6px}
 .sort-label{color:var(--muted);font-size:12px}
 .dir-order{color:#b45309;font-size:11px;background:#fffbeb;border:1px solid #f3d9a4;padding:1px 6px;border-radius:4px;margin-left:4px}
+.search-wrap{position:relative;width:320px;max-width:100%}
+#q{width:100%;height:34px;padding:0 12px;border:1px solid #d1d5db;border-radius:8px;background:#fff;font:inherit;font-size:13px;color:var(--text);outline:none}
+#q:focus{border-color:var(--blue)}
+.suggest{position:absolute;left:0;right:0;top:38px;background:#fff;border:1px solid var(--line);border-radius:8px;z-index:30;display:none;max-height:300px;overflow:auto;box-shadow:0 6px 20px rgba(0,0,0,.08)}
+.suggest div{padding:9px 13px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;font-size:13px}
+.suggest div:hover,.suggest div.sel{background:#eff4ff}
+.suggest .c{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .val-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px}
 .val-card{border:1px solid #eef0f3;border-radius:8px;padding:11px 13px;background:#fafbfc}
 .val-card .k{font-size:11px;color:var(--muted)}
@@ -109,6 +116,10 @@ footer{color:#9ca3af;font-size:11px;line-height:1.7;border-top:1px solid var(--l
   <section class="card" id="quick-card">
     <div class="card-head" style="margin-bottom:10px">
       <div class="card-title"><span class="dot" style="background:#f59e0b"></span>快速访问 <span class="sub">标星的公司，点击直达</span></div>
+      <div class="search-wrap">
+        <input id="q" type="text" placeholder="搜代码 / 公司名称，如 600519、贵州茅台" autocomplete="off">
+        <div class="suggest" id="suggest"></div>
+      </div>
     </div>
     <div class="quick" id="quick-list" style="margin-top:0"></div>
   </section>
@@ -270,7 +281,7 @@ const state = {
   sortDesc: true,
   growthRange: 12
 };
-let bChart = null, tChart = null, valChart = null;
+let bChart = null, tChart = null, valChart = null, suggestIdx = -1, suggestItems = [];
 
 const STAR_KEY = 'smd_quick_stars_v1';
 const DEFAULT_STARS = [
@@ -728,7 +739,62 @@ function renderValuation() {
 }
 
 // ---------- 交互 ----------
+function searchLocal(q) {
+  const u = state.universe;
+  if (!u) return [];
+  const pool = u.allCompanies || (u.industries || []).flatMap(x => x.companies || []);
+  const v = q.trim().toLowerCase();
+  if (!v) return [];
+  const hits = pool.filter(c => c.code.includes(v) || c.name.toLowerCase().includes(v));
+  // 代码精确/前缀优先，其次按市值降序
+  hits.sort((a, b) => {
+    const ap = a.code.startsWith(v) ? 0 : 1, bp = b.code.startsWith(v) ? 0 : 1;
+    if (ap !== bp) return ap - bp;
+    return (b.mcap || 0) - (a.mcap || 0);
+  });
+  return hits.slice(0, 8);
+}
+function paintSuggest() {
+  const el = $('suggest');
+  if (!suggestItems.length) { el.style.display = 'none'; return; }
+  el.innerHTML = suggestItems.map((x, i) =>
+    '<div class="' + (i === suggestIdx ? 'sel' : '') + '" data-i="' + i + '"><span>' + x.name + '</span><span class="c">' + x.code + ' · ' + fmtCap(x.mcap) + '</span></div>'
+  ).join('');
+  el.style.display = 'block';
+  el.querySelectorAll('div').forEach(d => d.onclick = () => chooseStock(suggestItems[Number(d.dataset.i)]));
+}
+function chooseStock(item) {
+  if (!item) return;
+  $('q').value = item.name + ' ' + item.code;
+  $('suggest').style.display = 'none';
+  loadCompany(item.code);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function submitSearch() {
+  const v = $('q').value.trim();
+  if (!v) return;
+  if (suggestIdx >= 0 && suggestItems[suggestIdx]) { chooseStock(suggestItems[suggestIdx]); return; }
+  const m = v.match(/(\d{6})/);
+  if (m) { $('suggest').style.display = 'none'; loadCompany(m[1]); return; }
+  const list = searchLocal(v);
+  if (list.length) chooseStock(list[0]);
+  else showErr('未找到匹配公司，请尝试完整名称或 6 位代码');
+}
 function bindEvents() {
+  $('q').addEventListener('input', e => {
+    suggestItems = searchLocal(e.target.value);
+    suggestIdx = -1;
+    paintSuggest();
+  });
+  $('q').addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); suggestIdx = Math.min(suggestIdx + 1, suggestItems.length - 1); paintSuggest(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); suggestIdx = Math.max(suggestIdx - 1, 0); paintSuggest(); }
+    else if (e.key === 'Enter') { submitSearch(); }
+    else if (e.key === 'Escape') { $('suggest').style.display = 'none'; }
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.search-wrap')) $('suggest').style.display = 'none';
+  });
   $('btn-star').onclick = () => {
     if (!state.data || !state.data.code) return;
     toggleStar(state.data.code, state.data.name);
