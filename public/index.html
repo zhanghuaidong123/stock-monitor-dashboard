@@ -284,18 +284,22 @@ const state = {
 let bChart = null, tChart = null, valChart = null, suggestIdx = -1, suggestItems = [];
 
 const STAR_KEY = 'smd_quick_stars_v1';
+const CLOUD_STARS_URL = ''; // 云端同步端点（kvdb.io bucket），留空则仅本地
 const DEFAULT_STARS = [
   { code: '600519', name: '贵州茅台' },
   { code: '300750', name: '宁德时代' },
   { code: '002594', name: '比亚迪' },
   { code: '601318', name: '中国平安' }
 ];
+function normStars(arr) {
+  return Array.isArray(arr) ? arr.filter(x => x && /^\d{6}$/.test(String(x.code)) && x.name).map(x => ({ code: String(x.code), name: String(x.name) })) : null;
+}
 function loadStars() {
   try {
     const raw = localStorage.getItem(STAR_KEY);
     if (raw !== null) {
-      const arr = JSON.parse(raw);
-      if (Array.isArray(arr)) return arr.filter(x => x && /^\d{6}$/.test(String(x.code)) && x.name);
+      const arr = normStars(JSON.parse(raw));
+      if (arr) return arr;
     }
   } catch (_) {}
   saveStars(DEFAULT_STARS);
@@ -304,10 +308,40 @@ function loadStars() {
 function saveStars(list) {
   try { localStorage.setItem(STAR_KEY, JSON.stringify(list)); } catch (_) {}
 }
+async function cloudGetStars() {
+  if (!CLOUD_STARS_URL) return null;
+  try {
+    const r = await fetch(CLOUD_STARS_URL, { cache: 'no-store' });
+    if (!r.ok) return null;
+    const data = await r.json();
+    return normStars(Array.isArray(data) ? data : (data && data.stars));
+  } catch (_) { return null; }
+}
+async function cloudPutStars(list) {
+  if (!CLOUD_STARS_URL) return false;
+  try {
+    const r = await fetch(CLOUD_STARS_URL, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stars: list })
+    });
+    return r.ok;
+  } catch (_) { return false; }
+}
+async function syncStarsFromCloud() {
+  if (!CLOUD_STARS_URL) return;
+  const remote = await cloudGetStars();
+  if (remote !== null) {
+    saveStars(remote);
+    renderQuick();
+  } else {
+    await cloudPutStars(loadStars());
+  }
+}
 function isStarred(code) {
   return loadStars().some(x => x.code === String(code));
 }
-function toggleStar(code, name) {
+async function toggleStar(code, name) {
   code = String(code || '');
   if (!/^\d{6}$/.test(code)) return;
   let list = loadStars();
@@ -319,6 +353,21 @@ function toggleStar(code, name) {
   saveStars(list);
   renderQuick();
   updateStarButton();
+  // 先读云端最新再写，降低多设备并发覆盖
+  if (CLOUD_STARS_URL) {
+    const remote = await cloudGetStars();
+    if (remote !== null) {
+      const had = remote.some(x => x.code === code);
+      const merged = had ? (list.some(x => x.code === code) ? remote.map(x => x.code === code ? { code, name: name || code } : x) : remote.filter(x => x.code !== code))
+                         : (list.some(x => x.code === code) ? [{ code, name: name || code }].concat(remote) : remote);
+      saveStars(merged);
+      renderQuick();
+      updateStarButton();
+      await cloudPutStars(merged);
+    } else {
+      await cloudPutStars(list);
+    }
+  }
 }
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -872,6 +921,7 @@ function bindEvents() {
 
 bindEvents();
 renderQuick();
+syncStarsFromCloud();
 loadUniverse();
 loadCompany('600519');
 </script>
