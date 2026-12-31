@@ -9,10 +9,13 @@
 <style>
 :root{--bg:#f5f6f8;--card:#fff;--line:#e5e7eb;--text:#111827;--muted:#6b7280;--blue:#3b74e8;--red:#ea4b3e;--green:#16a34a;--amber:#d97706}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
-.wrap{max-width:1240px;margin:0 auto;padding:24px 20px 40px}
-header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
-h1{font-size:21px;font-weight:650;margin:0;letter-spacing:-.2px}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{display:flex;width:100%;height:100vh;overflow:hidden;padding:0}
+.left-pane{flex:0 0 392px;width:392px;height:100vh;overflow-y:auto;padding:14px 14px 24px;border-right:1px solid var(--line);background:#f9fafb;scrollbar-width:thin}
+.right-wrap{flex:1;min-width:0;height:100vh;overflow-y:auto;padding:14px 20px 40px;scrollbar-width:thin}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+h1{font-size:18px;font-weight:650;margin:0;letter-spacing:-.2px}
 .sub{color:var(--muted);font-size:12px}
 button{height:40px;padding:0 15px;border:1px solid #d1d5db;border-radius:8px;background:#fff;color:var(--text);font:inherit;cursor:pointer;white-space:nowrap}
 button:hover{border-color:#9ca3af}
@@ -33,6 +36,8 @@ button.sm.on{background:#eff4ff;border-color:#b9cffd;color:var(--blue);font-weig
 .star-toggle.on{background:#fef3c7;border-color:#f59e0b;color:#b45309;font-weight:600}
 .star-toggle .ico{font-size:15px;line-height:1}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:16px}
+.left-pane .card{padding:14px;margin-bottom:12px}
+.right-wrap .card{padding:18px 20px;margin-bottom:16px}
 .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .card-title{font-size:16px;font-weight:620;display:flex;align-items:center;gap:8px}
 .card-title .dot{width:4px;height:16px;background:var(--blue);border-radius:2px}
@@ -64,17 +69,17 @@ th,td{padding:7px 10px;border-bottom:1px solid #eef0f3;text-align:right;white-sp
 th:first-child,td:first-child{text-align:left}
 th{color:var(--muted);font-weight:500;background:#fafbfc}
 .hidden{display:none}
-.dir-layout{display:grid;grid-template-columns:210px 1fr;gap:14px}
+.dir-layout{display:flex;flex-direction:column;gap:8px}
 .dir-side{min-width:0}
 .dir-main{min-width:0}
 input[type=text].dir-input{width:100%;height:30px;padding:0 10px;font-size:12px;margin-bottom:8px;border:1px solid #d1d5db;border-radius:6px;background:#fff;font:inherit;font-size:12px;color:var(--text);outline:none}
 input[type=text].dir-input:focus{border-color:var(--blue)}
-.ind-list{max-height:240px;overflow:auto;border:1px solid #eef0f3;border-radius:8px;padding:5px}
+.ind-list{max-height:170px;overflow:auto;border:1px solid #eef0f3;border-radius:8px;padding:5px}
 .ind-item{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 9px;border-radius:6px;cursor:pointer;font-size:12px;color:#374151}
 .ind-item:hover{background:#f3f4f6}
 .ind-item.on{background:#eff4ff;color:#2456c9;font-weight:600}
 .ind-item .n{color:#9ca3af;font-size:11px;font-variant-numeric:tabular-nums}
-.co-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:6px;max-height:240px;overflow:auto;padding:2px}
+.co-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:6px;padding:2px}
 .co-btn{border:1px solid #eef0f3;border-radius:6px;background:#fff;padding:6px 9px;text-align:left;cursor:pointer;font:inherit;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;color:#374151}
 .co-btn:hover{border-color:#b9cffd;background:#f8faff}
 .co-btn.on{background:#eff4ff;border-color:#b9cffd;color:#2456c9;font-weight:600}
@@ -98,20 +103,22 @@ input[type=text].dir-input:focus{border-color:var(--blue)}
 .val-bar i{display:block;height:4px;background:#3b74e8;border-radius:2px}
 .val-tables{margin-top:12px}
 .val-tables .t-title{font-size:12px;font-weight:600;color:#374151;margin:12px 0 6px}
-@media(max-width:700px){.dir-layout{grid-template-columns:1fr}.ind-list{max-height:140px}.co-grid{max-height:200px}}
+@media(max-width:900px){body{overflow:auto}.wrap{flex-direction:column;height:auto;overflow:visible}.left-pane,.right-wrap{width:100%;height:auto;overflow:visible}.left-pane{flex:none;border-right:0;border-bottom:1px solid var(--line)}}
 footer{color:#9ca3af;font-size:11px;line-height:1.7;border-top:1px solid var(--line);padding-top:14px;margin-top:8px}
 .err{color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;padding:8px 12px;border-radius:8px;font-size:13px;margin-bottom:12px;display:none}
 .loading{color:var(--muted);font-size:13px;padding:20px;text-align:center}
-@media(max-width:700px){.chart{height:320px}.chart.tall{height:360px}.wrap{padding:16px 12px}}
+@media(max-width:700px){.chart{height:320px}.chart.tall{height:360px}.left-pane,.right-wrap{padding:12px}}
 </style>
 </head>
 <body>
 <div class="wrap">
+<aside class="left-pane">
   <header>
     <div>
       <h1>上市公司监控台</h1>
       <div class="sub">资产负债表结构 · TTM 营收与每周总市值 · 阈值监控</div>
     </div>
+    <button class="sm" id="btn-fullscreen" title="切换全屏">⛶ 全屏</button>
   </header>
 
   <section class="card" id="quick-card">
@@ -135,10 +142,7 @@ footer{color:#9ca3af;font-size:11px;line-height:1.7;border-top:1px solid var(--l
     </div>
   </section>
 
-  <div class="err" id="err"></div>
-  <div id="loading" class="loading hidden">正在拉取公开财务与行情数据…</div>
-  <div id="content" class="hidden">
-    <section class="card">
+    <section class="card" id="dir-card">
       <div class="card-head">
         <div class="card-title"><span class="dot"></span>按板块选择公司 <span class="sub" id="dir-stat"></span></div>
         <div class="controls"><button class="sm on" id="dir-toggle">收起</button></div>
@@ -168,6 +172,15 @@ footer{color:#9ca3af;font-size:11px;line-height:1.7;border-top:1px solid var(--l
       <div class="source" id="dir-source"></div>
     </section>
 
+    <footer>
+      <b>免责声明</b>：以上内容基于公开数据和量化分析，仅供参考，不构成投资建议。市场有风险，投资需谨慎。任何投资决策应结合个人风险承受能力、资金状况和投资目标独立判断，必要时咨询持牌专业机构。过往表现不预示未来收益。
+    </footer>
+</aside>
+
+<div class="right-wrap">
+  <div class="err" id="err"></div>
+  <div id="loading" class="loading hidden">正在拉取公开财务与行情数据…</div>
+  <div id="content" class="hidden">
     <section class="card">
       <div class="snapshot-top">
         <span class="company-name" id="c-name">—</span>
@@ -263,10 +276,7 @@ footer{color:#9ca3af;font-size:11px;line-height:1.7;border-top:1px solid var(--l
     </section>
 
   </div>
-
-  <footer>
-    <b>免责声明</b>：以上内容基于公开数据和量化分析，仅供参考，不构成投资建议。市场有风险，投资需谨慎。任何投资决策应结合个人风险承受能力、资金状况和投资目标独立判断，必要时咨询持牌专业机构。过往表现不预示未来收益。
-  </footer>
+</div>
 </div>
 
 <script>
@@ -910,7 +920,7 @@ function chooseStock(item) {
   $('q').value = item.name + ' ' + item.code;
   $('suggest').style.display = 'none';
   loadCompany(item.code);
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  document.querySelector('.right-wrap').scrollTo({ top: 0, behavior: 'smooth' });
 }
 function submitSearch() {
   const v = $('q').value.trim();
@@ -957,7 +967,7 @@ function bindEvents() {
     const btn = e.target.closest('[data-code]');
     if (!btn) return;
     loadCompany(btn.dataset.code);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.querySelector('.right-wrap').scrollTo({ top: 0, behavior: 'smooth' });
   });
   $('period-sel').onchange = e => loadCompany(state.data.code, e.target.value);
   $('unit-sel').onchange = e => { state.unit = Number(e.target.value); renderBalance(); };
@@ -993,7 +1003,7 @@ function bindEvents() {
     const it = e.target.closest('[data-code]');
     if (!it) return;
     loadCompany(it.dataset.code);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.querySelector('.right-wrap').scrollTo({ top: 0, behavior: 'smooth' });
   });
   document.querySelectorAll('#sort-seg [data-sort]').forEach(b => b.onclick = () => {
     state.sortBy = b.dataset.sort;
@@ -1018,6 +1028,13 @@ function bindEvents() {
     renderValuation();
   });
   window.addEventListener('resize', () => { if (bChart) bChart.resize(); if (tChart) tChart.resize(); if (valChart) valChart.resize(); });
+  $('btn-fullscreen').onclick = () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  };
+  document.addEventListener('fullscreenchange', () => {
+    $('btn-fullscreen').textContent = document.fullscreenElement ? '⛶ 退出全屏' : '⛶ 全屏';
+  });
 }
 
 bindEvents();
