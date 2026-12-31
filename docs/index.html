@@ -19,11 +19,6 @@ button:hover{border-color:#9ca3af}
 button.sm{height:28px;padding:0 10px;font-size:12px;border-radius:6px}
 button.sm.on{background:#eff4ff;border-color:#b9cffd;color:var(--blue);font-weight:600}
 #btn-sync.on{background:#ecfdf5;border-color:#6ee7b7;color:#047857;font-weight:600}
-button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:500}
-button.primary:hover{background:#2f62cc}
-.search-row{display:flex;gap:8px}
-#sync-token{flex:1;height:40px;padding:0 14px;border:1px solid #d1d5db;border-radius:8px;background:#fff;font:inherit;outline:none}
-#sync-token:focus{border-color:var(--blue)}
 .quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
 .quick>span{color:var(--muted);font-size:12px;margin-right:2px}
 #quick-list{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -131,19 +126,12 @@ footer{color:#9ca3af;font-size:11px;line-height:1.7;border-top:1px solid var(--l
       </div>
     </div>
     <div class="quick" id="quick-list" style="margin-top:0"></div>
-    <div id="sync-panel" class="hidden" style="margin-top:12px;border-top:1px dashed var(--line);padding-top:12px">
-      <div class="sub" style="margin-bottom:8px;line-height:1.7">
-        在<strong>每台电脑</strong>填入<strong>同一个</strong> GitHub 细粒度 Token（仅本仓库 Contents 读 / 写），标星即可自动跨设备同步；Token 只保存在本机浏览器，不写入网站代码。
-        <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:var(--blue)">去生成 Token</a>
-        （Repository access 选本仓库，Permissions → Contents 选 Read and write）。
+    <div id="sync-panel" class="hidden" style="margin-top:10px;border-top:1px dashed var(--line);padding-top:10px">
+      <div class="controls" style="align-items:center">
+        <span class="sub">跨设备自动同步已开启，无需任何设置；标星存于公开共享存储，仅供收藏使用。</span>
+        <button class="sm" id="sync-pull" title="立即从云端拉取最新标星">立即同步</button>
+        <span class="sub" id="sync-status"></span>
       </div>
-      <div class="search-row" style="max-width:560px">
-        <input id="sync-token" type="password" placeholder="粘贴 github_pat_... Token" autocomplete="off">
-        <button class="primary" id="sync-save">保存并同步</button>
-        <button id="sync-pull" title="立即从 GitHub 拉取最新标星">立即同步</button>
-        <button id="sync-clear" title="清除本机 Token">断开</button>
-      </div>
-      <div class="sub" id="sync-status" style="margin-top:8px"></div>
     </div>
   </section>
 
@@ -307,19 +295,10 @@ const state = {
 let bChart = null, tChart = null, valChart = null, suggestIdx = -1, suggestItems = [];
 
 const STAR_KEY = 'smd_quick_stars_v1';
-const GH_TOKEN_KEY = 'smd_gh_sync_token_v1';
-const GH_SYNC = {
-  owner: 'zhanghuaidong123',
-  repo: 'stock-monitor-dashboard',
-  path: 'docs/data/stars.json',
-  branch: 'main'
-};
-function getGhToken() {
-  try { return (localStorage.getItem(GH_TOKEN_KEY) || '').trim(); } catch (_) { return ''; }
-}
-function setGhToken(t) {
-  try { if (t) localStorage.setItem(GH_TOKEN_KEY, t); else localStorage.removeItem(GH_TOKEN_KEY); } catch (_) {}
-}
+// 公开只读写的共享存储（免 Token，两台设备打开即自动同步）
+const SYNC_APPKEY = 'u9undfqn';
+const SYNC_KEY = 'stars';
+const SYNC_BASE = 'https://keyvalue.immanuel.co/api/KeyVal';
 const DEFAULT_STARS = [
   { code: '600519', name: '贵州茅台' },
   { code: '300750', name: '宁德时代' },
@@ -344,108 +323,94 @@ function saveStars(list) {
   try { localStorage.setItem(STAR_KEY, JSON.stringify(list)); } catch (_) {}
 }
 function b64ToUtf8(b64) {
-  const bin = atob(String(b64).replace(/\s/g, ''));
+  const std = String(b64).replace(/-/g, '+').replace(/_/g, '/');
+  const pad = std.length % 4 ? '='.repeat(4 - std.length % 4) : '';
+  const bin = atob(std + pad);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return new TextDecoder().decode(bytes);
 }
-function utf8ToB64(str) {
+function utf8ToB64Url(str) {
   const bytes = new TextEncoder().encode(str);
   let bin = '';
   for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  return btoa(bin);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
-function ghUrl() {
-  return 'https://api.github.com/repos/' + GH_SYNC.owner + '/' + GH_SYNC.repo + '/contents/' + GH_SYNC.path;
+function cloudGetUrl() {
+  return SYNC_BASE + '/GetValue/' + SYNC_APPKEY + '/' + SYNC_KEY + '?t=' + Date.now();
 }
-function ghHeaders() {
-  return { 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + getGhToken(), 'Content-Type': 'application/json' };
+function cloudPutUrl(b64) {
+  return SYNC_BASE + '/UpdateValue/' + SYNC_APPKEY + '/' + SYNC_KEY + '/' + b64;
 }
-let lastGhError = '';
-function ghErrText() {
-  if (lastGhError === '401') return 'Token 无效或已过期';
-  if (lastGhError === '403') return 'Token 缺少本仓库 Contents 读写权限，或触发速率限制';
-  if (lastGhError === '404') return '仓库或文件路径不存在';
-  if (lastGhError === 'network') return '网络无法访问 GitHub';
-  return lastGhError ? ('GitHub 返回 ' + lastGhError) : '未知错误';
-}
-async function ghGetFile() {
-  const r = await fetch(ghUrl() + '?ref=' + GH_SYNC.branch + '&t=' + Date.now(), { headers: ghHeaders(), cache: 'no-store' });
-  if (r.status === 404) return { sha: null, stars: null };
-  if (!r.ok) { lastGhError = String(r.status); throw new Error('GH GET ' + r.status); }
-  const j = await r.json();
-  const text = b64ToUtf8(j.content || '');
-  const parsed = JSON.parse(text);
-  return { sha: j.sha, stars: normStars(Array.isArray(parsed) ? parsed : parsed && parsed.stars) };
+async function fetchWithRetry(url, opts, tries) {
+  let lastErr = null;
+  for (let i = 0; i < (tries || 3); i++) {
+    try {
+      const r = await fetch(url, opts);
+      if (r.ok) return r;
+      lastErr = new Error('HTTP ' + r.status);
+    } catch (e) { lastErr = e; }
+    await new Promise(res => setTimeout(res, 350 + i * 350));
+  }
+  throw lastErr || new Error('网络错误');
 }
 async function cloudGetStars() {
-  if (!getGhToken()) return null;
-  try { lastGhError = ''; return (await ghGetFile()).stars; }
-  catch (e) { if (!lastGhError) lastGhError = 'network'; return null; }
+  try {
+    const r = await fetchWithRetry(cloudGetUrl(), { cache: 'no-store' }, 3);
+    const raw = await r.json();
+    const b64 = typeof raw === 'string' ? raw.replace(/^"|"$/g, '') : null;
+    if (!b64) return null;
+    return normStars(JSON.parse(b64ToUtf8(b64)));
+  } catch (_) { return null; }
 }
 async function cloudPutStars(list) {
-  if (!getGhToken()) return false;
   try {
-    lastGhError = '';
-    const cur = await ghGetFile();
-    const body = {
-      message: 'sync quick access stars',
-      content: utf8ToB64(JSON.stringify({ stars: list })),
-      branch: GH_SYNC.branch
-    };
-    if (cur.sha) body.sha = cur.sha;
-    const r = await fetch(ghUrl(), { method: 'PUT', headers: ghHeaders(), body: JSON.stringify(body) });
-    if (!r.ok) lastGhError = String(r.status);
-    return r.ok;
-  } catch (e) { if (!lastGhError) lastGhError = 'network'; return false; }
+    const b64 = utf8ToB64Url(JSON.stringify(list));
+    await fetchWithRetry(cloudPutUrl(b64), { method: 'POST', body: '' }, 4);
+    return true;
+  } catch (_) { return false; }
 }
 let autoSyncStarted = false;
 function startAutoSync() {
-  if (autoSyncStarted || !getGhToken()) return;
+  if (autoSyncStarted) return;
   autoSyncStarted = true;
-  setInterval(() => { if (!document.hidden && getGhToken()) pullCloudStars(true); }, 15000);
-  window.addEventListener('focus', () => { if (getGhToken()) pullCloudStars(true); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && getGhToken()) pullCloudStars(true); });
+  setInterval(() => { if (!document.hidden) pullCloudStars(true); }, 12000);
+  window.addEventListener('focus', () => pullCloudStars(true));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pullCloudStars(true); });
 }
 async function pullCloudStars(silent) {
-  if (!getGhToken()) return;
   const remote = await cloudGetStars();
   if (remote === null) {
-    if (!silent) setSyncStatus('同步失败：' + ghErrText(), 'err');
+    if (!silent) setSyncStatus('同步失败，将重试', 'err');
     return false;
   }
   const sig = JSON.stringify(remote);
   if (sig !== localStorage.getItem(STAR_KEY)) {
     saveStars(remote);
     renderQuick();
+    updateStarButton();
   }
-  if (!silent) setSyncStatus('已同步，标星与 GitHub 一致', 'ok');
+  if (!silent) setSyncStatus('已同步，标星与云端一致', 'ok');
   return true;
 }
 async function syncStarsFromCloud() {
-  if (!getGhToken()) { setSyncStatus('未开启云同步，标星仅保存在本机'); return; }
-  setSyncStatus('正在从 GitHub 同步标星…');
+  setSyncStatus('正在同步标星…');
   const remote = await cloudGetStars();
   if (remote !== null) {
     saveStars(remote);
     renderQuick();
-    setSyncStatus('已开启云同步，标星与 GitHub 保持一致', 'ok');
-    startAutoSync();
+    setSyncStatus('云同步已开启', 'ok');
   } else if (await cloudPutStars(loadStars())) {
-    setSyncStatus('已开启云同步，本机标星已上传', 'ok');
-    startAutoSync();
+    setSyncStatus('云同步已开启', 'ok');
   } else {
-    setSyncStatus('同步失败：' + ghErrText(), 'err');
+    setSyncStatus('云端暂不可用，标星保存在本机', 'err');
   }
+  startAutoSync();
 }
 function setSyncStatus(msg, kind) {
   const el = $('sync-status'), btn = $('btn-sync');
   if (el) { el.textContent = msg || ''; el.style.color = kind === 'ok' ? 'var(--green)' : (kind === 'err' ? 'var(--red)' : 'var(--muted)'); }
-  if (btn) {
-    const on = !!getGhToken();
-    btn.classList.toggle('on', on);
-    btn.textContent = on ? '☁ 云同步：开' : '☁ 云同步';
-  }
+  if (btn) { btn.classList.add('on'); btn.textContent = '☁ 云同步'; }
 }
 function isStarred(code) {
   return loadStars().some(x => x.code === String(code));
@@ -462,23 +427,19 @@ async function toggleStar(code, name) {
   saveStars(list);
   renderQuick();
   updateStarButton();
-  // 先读云端最新再写，降低多设备并发覆盖
-  if (getGhToken()) {
-    const remote = await cloudGetStars();
-    if (remote !== null) {
-      const had = remote.some(x => x.code === code);
-      const merged = had ? (list.some(x => x.code === code) ? remote.map(x => x.code === code ? { code, name: name || code } : x) : remote.filter(x => x.code !== code))
-                         : (list.some(x => x.code === code) ? [{ code, name: name || code }].concat(remote) : remote);
-      saveStars(merged);
-      renderQuick();
-      updateStarButton();
-      const ok = await cloudPutStars(merged);
-      setSyncStatus(ok ? '已同步到 GitHub' : '同步失败：' + ghErrText(), ok ? 'ok' : 'err');
-    } else {
-      const ok = await cloudPutStars(list);
-      setSyncStatus(ok ? '已同步到 GitHub' : '同步失败：' + ghErrText(), ok ? 'ok' : 'err');
-    }
+  // 先读云端最新再合并写回，降低多设备并发覆盖
+  const remote = await cloudGetStars();
+  let merged = list;
+  if (remote !== null) {
+    const had = remote.some(x => x.code === code);
+    merged = had ? (list.some(x => x.code === code) ? remote.map(x => x.code === code ? { code, name: name || code } : x) : remote.filter(x => x.code !== code))
+                 : (list.some(x => x.code === code) ? [{ code, name: name || code }].concat(remote) : remote);
+    saveStars(merged);
+    renderQuick();
+    updateStarButton();
   }
+  const ok = await cloudPutStars(merged);
+  setSyncStatus(ok ? '已同步' : '同步失败，将自动重试', ok ? 'ok' : 'err');
 }
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -945,38 +906,11 @@ function bindEvents() {
     const panel = $('sync-panel');
     const show = panel.classList.contains('hidden');
     panel.classList.toggle('hidden', !show);
-    if (show) {
-      $('sync-token').value = getGhToken();
-      setSyncStatus(getGhToken() ? '云同步已开启，标星会自动同步' : '未开启云同步，标星仅保存在本机', getGhToken() ? 'ok' : '');
-    }
-  };
-  $('sync-save').onclick = async () => {
-    const t = $('sync-token').value.trim();
-    if (!t) { setSyncStatus('请先粘贴 Token', 'err'); return; }
-    setGhToken(t);
-    setSyncStatus('正在验证 Token 并同步…');
-    const remote = await cloudGetStars();
-    if (remote === null) {
-      // 可能是 Token 无效，也可能是云端还没有文件；尝试写入来区分
-      const ok = await cloudPutStars(loadStars());
-      if (ok) { setSyncStatus('已开启云同步，本机标星已上传', 'ok'); startAutoSync(); }
-      else { setGhToken(''); setSyncStatus('同步失败：' + ghErrText() + '（Token 已清除）', 'err'); }
-    } else {
-      saveStars(remote);
-      renderQuick();
-      setSyncStatus('已开启云同步，已拉取云端标星', 'ok');
-      startAutoSync();
-    }
+    if (show) setSyncStatus('云同步已开启，标星会自动同步', 'ok');
   };
   $('sync-pull').onclick = async () => {
-    if (!getGhToken()) { setSyncStatus('请先在上方填入并保存 Token', 'err'); return; }
-    setSyncStatus('正在从 GitHub 拉取…');
+    setSyncStatus('正在从云端拉取…');
     await pullCloudStars(false);
-  };
-  $('sync-clear').onclick = () => {
-    setGhToken('');
-    $('sync-token').value = '';
-    setSyncStatus('已断开云同步，标星仅保存在本机');
   };
   $('q').addEventListener('input', e => {
     suggestItems = searchLocal(e.target.value);
