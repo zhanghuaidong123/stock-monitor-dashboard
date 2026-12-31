@@ -586,11 +586,12 @@ function renderDirectory() {
     pool = (state.industry ? (u.industries.find(x => x.name === state.industry)?.companies || []) : (u.allCompanies || u.industries.flatMap(x => x.companies))).slice();
     pool.sort((a, b) => {
       const va = metricOf(a), vb = metricOf(b);
-      const aBad = va === undefined || va === null || !isFinite(va);
-      const bBad = vb === undefined || vb === null || !isFinite(vb);
+      const bad = v => v === undefined || v === null || !isFinite(v) || (by === 'pe' && (v < 0 || v > 100000));
+      const aBad = bad(va), bBad = bad(vb);
       if (aBad && bBad) return 0;
-      if (aBad) return 1;   // 缺该指标始终排末尾
+      if (aBad) return 1;   // 缺该指标或 PE 负值/超 100000 始终排末尾
       if (bBad) return -1;
+      if (by === 'pe') return va - vb; // PE：0 最优，0→100000 升序
       return desc ? vb - va : va - vb;
     });
   }
@@ -605,10 +606,10 @@ function renderDirectory() {
       (c.pe !== undefined && c.pe !== null ? ' · PE ' + fmt(c.pe, 1) : '');
     return '<button class="co-btn ' + (state.selectedCode === c.code ? 'on' : '') + '" data-code="' + c.code + '" title="' + title + '">' + label + '<span class="c">' + badgeOf(c) + '</span></button>';
   }).join('') || '<div class="sub" style="padding:8px">无匹配公司</div>';
-  $('co-hint').textContent = pool.length > limit ? ('显示前 ' + limit + ' 家，共 ' + pool.length + ' 家；输入名称或代码可缩小范围') : ('共 ' + pool.length + ' 家');
-  $('sort-note').textContent = by === 'leader' ? '每板块市值第一' : (by === 'div' ? '近12个月股息率' : (by === 'pe' ? 'PE(TTM)，负值/缺失排末尾' : '总市值'));
+  $('co-hint').textContent = pool.length > limit ? ('显示前 ' + limit + ' 家，共 ' + pool.length + ' 家') : ('共 ' + pool.length + ' 家');
+  $('sort-note').textContent = by === 'leader' ? '每板块市值第一' : (by === 'div' ? '近12个月股息率' : (by === 'pe' ? 'PE(TTM)，0 最优，0→100000 升序，负值/缺失排末尾' : '总市值'));
   $('sort-dir').textContent = desc ? '降序 ↓' : '升序 ↑';
-  $('sort-dir').style.display = by === 'leader' ? 'none' : '';
+  $('sort-dir').style.display = (by === 'leader' || by === 'pe') ? 'none' : '';
   $('ind-list').scrollTop = indTop;
   $('co-grid').scrollTop = coTop;
 }
@@ -996,7 +997,7 @@ function bindEvents() {
   });
   document.querySelectorAll('#sort-seg [data-sort]').forEach(b => b.onclick = () => {
     state.sortBy = b.dataset.sort;
-    state.sortDesc = state.sortBy === 'pe' ? false : true; // PE 默认升序(低估值优先)，其余默认降序
+    state.sortDesc = state.sortBy === 'pe' ? false : true; // PE 固定 0→100000 升序，其余默认降序
     document.querySelectorAll('#sort-seg [data-sort]').forEach(x => x.classList.toggle('on', x === b));
     renderDirectory();
   });
