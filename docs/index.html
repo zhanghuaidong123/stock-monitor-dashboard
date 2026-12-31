@@ -10,7 +10,7 @@
 :root{--bg:#f5f6f8;--card:#fff;--line:#e5e7eb;--text:#111827;--muted:#6b7280;--blue:#3b74e8;--red:#ea4b3e;--green:#16a34a;--amber:#d97706}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
-.wrap{max-width:1180px;width:100%;margin:0 auto;padding:20px 20px 40px}
+.wrap{width:min(1320px,94%);margin:0 auto;padding:20px 0 40px}
 .left-pane,.right-wrap{width:100%;height:auto;overflow:visible;padding:0;border:0;background:transparent}
 .left-pane{margin-bottom:4px}
 header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
@@ -101,11 +101,11 @@ input[type=text].dir-input:focus{border-color:var(--blue)}
 .val-bar i{display:block;height:4px;background:#3b74e8;border-radius:2px}
 .val-tables{margin-top:12px}
 .val-tables .t-title{font-size:12px;font-weight:600;color:#374151;margin:12px 0 6px}
-@media(max-width:700px){.dir-layout{grid-template-columns:1fr}.ind-list{max-height:140px}.co-grid{max-height:200px}.wrap{padding:16px 12px}}
+@media(max-width:700px){.dir-layout{grid-template-columns:1fr}.ind-list{max-height:140px}.co-grid{max-height:200px}.wrap{padding:16px 0 32px}}
 footer{color:#9ca3af;font-size:11px;line-height:1.7;border-top:1px solid var(--line);padding-top:14px;margin-top:8px}
 .err{color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;padding:8px 12px;border-radius:8px;font-size:13px;margin-bottom:12px;display:none}
 .loading{color:var(--muted);font-size:13px;padding:20px;text-align:center}
-@media(max-width:700px){.chart{height:320px}.chart.tall{height:360px}.left-pane,.right-wrap{padding:12px}}
+@media(max-width:700px){.chart{height:320px}.chart.tall{height:360px}}
 
 .dash-nav{display:flex;gap:6px;align-items:center;margin:0 0 12px}
 .dash-nav a,.dash-nav span{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:1;height:36px;border-radius:8px;border:1px solid #dae4ef;font-weight:600;font-size:14px;text-decoration:none}
