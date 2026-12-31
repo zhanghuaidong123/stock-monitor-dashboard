@@ -102,7 +102,7 @@ if(balance<-.005)throw Error('记录超出当时可用资金，请核对成交�
 return {hs,balance:round(balance),cost:round(hs.reduce((a,h)=>a+h.cost,0))}}
 function persist(c){check(c);let str=JSON.stringify(c);try{if((localStorage.getItem(key)||'')!==loaded)throw Error('其他页面已更新，请先重新加载本页。');localStorage.setItem(key,str);loaded=str}catch(e){if(e.message.includes('其他页面'))throw e;localWarn='本浏览器未允许本地保存，请在关闭页面前导出 JSON 备份。'}cfg=c}
 try{loaded=localStorage.getItem(key)||'';if(loaded){let t=JSON.parse(loaded);check(t);cfg=t}localStorage.setItem(key+'test','1');localStorage.removeItem(key+'test')}catch(e){localWarn='本地记录不可用，请先检查浏览器设置或导入备份。'}
-try{let c=JSON.parse(localStorage.getItem(key+'market'));for(let s of allMeta){let k=s.code,q=c.q[k];if(validQuote(q)&&q.day+q.time>=quotes[k].day+quotes[k].time)quotes[k]=q;if(Array.isArray(c.k[k])&&c.k[k].length>1&&c.k[k].every(a=>dayOK(a[0])&&nz(a[1])))kl[k]=c.k[k]}}catch{}
+try{let c=JSON.parse(localStorage.getItem(key+'market'));for(let s of allMeta){let k=s.code,q=c.q[k];if(validQuote(q)&&(!quotes[k]||q.day+q.time>=quotes[k].day+quotes[k].time))quotes[k]=q;if(Array.isArray(c.k[k])&&c.k[k].length>1&&c.k[k].every(a=>dayOK(a[0])&&nz(a[1])))kl[k]=c.k[k]}}catch{}
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4200)}
 
 function model(){
