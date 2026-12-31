@@ -107,6 +107,20 @@ footer{color:#9ca3af;font-size:11px;line-height:1.7;border-top:1px solid var(--l
 .err{color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;padding:8px 12px;border-radius:8px;font-size:13px;margin-bottom:12px;display:none}
 .loading{color:var(--muted);font-size:13px;padding:20px;text-align:center}
 @media(max-width:700px){.chart{height:320px}.chart.tall{height:360px}.left-pane,.right-wrap{padding:12px}}
+
+.dash-nav{display:flex;gap:6px;align-items:center;margin:0 0 12px}
+.dash-nav a,.dash-nav span{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:1;height:36px;border-radius:8px;border:1px solid #dae4ef;font-weight:600;font-size:14px;text-decoration:none}
+.dash-nav span{color:#255dc0;background:#eaf1ff;border-color:#c3d6fa}
+.dash-nav a{color:#056450;background:#e6f6ef;border-color:#bedfd3}
+.dash-nav a:hover{background:#d3efe4;border-color:#60b7a1}
+#quick-list[hidden],#retry-stars[hidden]{display:none}
+#quick-card .controls,#quick-card .search-wrap{width:100%;min-width:0}
+#quick-card .card-head{gap:9px}
+.star-tools{display:flex;align-items:center;gap:6px}
+#star-status{font-size:11px;color:#68798e}
+#fold-stars,#retry-stars{padding:0 7px}
+.quick .q-item button.q-rm{min-width:28px;font-size:17px}
+@media(max-width:700px){.quick .q-item button.q-rm,.quick .q-item button.sm{height:34px}.quick .q-item button.q-rm{min-width:32px}}
 </style>
 </head>
 <body>
@@ -120,9 +134,19 @@ footer{color:#9ca3af;font-size:11px;line-height:1.7;border-top:1px solid var(--l
     <button class="sm" id="btn-fullscreen" title="切换全屏">⛶ 全屏</button>
   </header>
 
+  <nav class="dash-nav" aria-label="切换页面">
+    <span aria-current="page">股市分析</span>
+    <a href="./laoa.html">我的老A <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10m-4-4 4 4-4 4"/></svg></a>
+  </nav>
+
   <section class="card" id="quick-card">
     <div class="card-head" style="margin-bottom:10px">
-      <div class="card-title"><span class="dot" style="background:#f59e0b"></span>快速访问 <span class="sub">标星的公司，点击直达</span></div>
+      <div class="card-title"><span class="dot" style="background:#f59e0b"></span>快速访问 <span class="sub" id="star-count"></span></div>
+      <div class="star-tools">
+        <span id="star-status" role="status">读取星标…</span>
+        <button class="sm" id="retry-stars" hidden>重试</button>
+        <button class="sm" id="fold-stars" aria-controls="quick-list" aria-expanded="true">收起</button>
+      </div>
       <div class="controls">
         <div class="search-wrap">
           <input id="q" type="text" placeholder="搜代码 / 公司名称，如 600519、贵州茅台" autocomplete="off">
@@ -298,28 +322,21 @@ const STAR_KEY = 'smd_quick_stars_v1';
 const SYNC_APPKEY = 'u9undfqn';
 const SYNC_KEY = 'stars';
 const SYNC_BASE = 'https://keyvalue.immanuel.co/api/KeyVal';
-const DEFAULT_STARS = [
-  { code: '600519', name: '贵州茅台' },
-  { code: '300750', name: '宁德时代' },
-  { code: '002594', name: '比亚迪' },
-  { code: '601318', name: '中国平安' }
-];
+let starMemory = [];
 function normStars(arr) {
-  return Array.isArray(arr) ? arr.filter(x => x && /^\d{6}$/.test(String(x.code)) && x.name).map(x => ({ code: String(x.code), name: String(x.name) })) : null;
+  if (!Array.isArray(arr)) return null;
+  return arr.filter(x => x && /^\d{6}$/.test(String(x.code)) && x.name)
+    .map(x => ({ code: String(x.code), name: String(x.name) }));
 }
 function loadStars() {
-  try {
-    const raw = localStorage.getItem(STAR_KEY);
-    if (raw !== null) {
-      const arr = normStars(JSON.parse(raw));
-      if (arr) return arr;
-    }
-  } catch (_) {}
-  saveStars(DEFAULT_STARS);
-  return DEFAULT_STARS.slice();
+  if (!starStorageOK) return starMemory;
+  try { return normStars(JSON.parse(localStorage.getItem(STAR_KEY))) || starMemory; }
+  catch (_) { return starMemory; }
 }
 function saveStars(list) {
-  try { localStorage.setItem(STAR_KEY, JSON.stringify(list)); } catch (_) {}
+  starMemory = list;
+  try { localStorage.setItem(STAR_KEY, JSON.stringify(list)); }
+  catch (_) { starStorageOK = false; }
 }
 function b64ToUtf8(b64) {
   const std = String(b64).replace(/-/g, '+').replace(/_/g, '/');
@@ -338,113 +355,142 @@ function utf8ToB64Url(str) {
 function cloudGetUrl() {
   return SYNC_BASE + '/GetValue/' + SYNC_APPKEY + '/' + SYNC_KEY + '?t=' + Date.now();
 }
+// Cloud stores only codes. A nonempty encoding of [] is an intentional empty list.
 function cloudPutUrl(b64) {
-  return SYNC_BASE + '/UpdateValue/' + SYNC_APPKEY + '/' + SYNC_KEY + '/' + b64;
+  return SYNC_BASE + '/UpdateValue/' + SYNC_APPKEY + '/' + SYNC_KEY + '?value=' + encodeURIComponent(b64);
 }
-async function fetchWithRetry(url, opts, tries) {
-  let lastErr = null;
-  for (let i = 0; i < (tries || 3); i++) {
-    try {
-      const r = await fetch(url, opts);
-      if (r.ok) return r;
-      lastErr = new Error('HTTP ' + r.status);
-    } catch (e) { lastErr = e; }
-    await new Promise(res => setTimeout(res, 350 + i * 350));
-  }
-  throw lastErr || new Error('网络错误');
+async function starRequest(url, opts) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 9000);
+  try {
+    const response = await fetch(url, { ...opts, cache: 'no-store', signal: ctl.signal, credentials: 'omit' });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    return await response.text();
+  } finally { clearTimeout(timer); }
 }
 function nameOfCode(code) {
   const u = state.universe;
-  if (u) {
-    const pool = u.allCompanies || (u.industries || []).flatMap(x => x.companies || []);
-    const hit = pool.find(c => c.code === code);
-    if (hit && hit.name) return hit.name;
-  }
-  const local = loadStars().find(x => x.code === code);
-  if (local) return local.name;
-  return code;
+  const hit = u && (u.allCompanies || (u.industries || []).flatMap(x => x.companies || [])).find(c => c.code === code);
+  return hit?.name || loadStars().find(s => s.code === code)?.name || code;
 }
 async function cloudGetStars() {
-  try {
-    const r = await fetchWithRetry(cloudGetUrl(), { cache: 'no-store' }, 3);
-    const raw = await r.json();
-    const b64 = typeof raw === 'string' ? raw.replace(/^"|"$/g, '') : null;
-    if (!b64) return null;
-    const text = b64ToUtf8(b64);
-    // 兼容旧版 JSON 格式与新版逗号分隔代码串
-    if (text.trim().startsWith('[') || text.trim().startsWith('{')) {
-      const parsed = JSON.parse(text);
-      return normStars(Array.isArray(parsed) ? parsed : parsed && parsed.stars);
-    }
-    const codes = text.split(',').filter(c => /^\d{6}$/.test(c));
-    return codes.map(code => ({ code, name: nameOfCode(code) }));
-  } catch (_) { return null; }
-}
-async function cloudPutStars(list) {
-  try {
-    const codes = list.map(x => String(x.code)).filter(c => /^\d{6}$/.test(c)).join(',');
-    const b64 = utf8ToB64Url(codes);
-    await fetchWithRetry(cloudPutUrl(b64), { method: 'POST', body: '' }, 4);
-    return true;
-  } catch (_) { return false; }
-}
-let autoSyncStarted = false;
-function startAutoSync() {
-  if (autoSyncStarted) return;
-  autoSyncStarted = true;
-  setInterval(() => { if (!document.hidden) pullCloudStars(true); }, 12000);
-  window.addEventListener('focus', () => pullCloudStars(true));
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) pullCloudStars(true); });
-}
-async function pullCloudStars() {
-  const remote = await cloudGetStars();
-  if (remote === null) return false;
-  const sig = JSON.stringify(remote);
-  if (sig !== localStorage.getItem(STAR_KEY)) {
-    saveStars(remote);
-    renderQuick();
-    updateStarButton();
+  const raw = JSON.parse(await starRequest(cloudGetUrl()));
+  if (typeof raw !== 'string' || !raw) throw new Error('Missing stars');
+  const text = b64ToUtf8(raw.replace(/^"|"$/g, '')).trim();
+  if (text.startsWith('[') || text.startsWith('{')) {
+    const parsed = JSON.parse(text);
+    const source = Array.isArray(parsed) ? parsed : parsed?.stars;
+    const list = normStars(source);
+    if (!list || list.length !== source.length) throw new Error('Invalid stars');
+    return list;
   }
-  return true;
+  if (!/^\d{6}(,\d{6})*$/.test(text)) throw new Error('Invalid codes');
+  return [...new Set(text.split(','))].map(code => ({ code, name: nameOfCode(code) }));
 }
+const PENDING_KEY = STAR_KEY + '_pending';
+const COLLAPSE_KEY = STAR_KEY + '_collapsed';
+let pendingMemory = [], starSyncBusy = false, syncTimer, starStorageOK = true;
+function pendingStars() {
+  if (!starStorageOK) return pendingMemory;
+  try {
+    const list = JSON.parse(localStorage.getItem(PENDING_KEY) || '[]');
+    return list.filter(x => /^\d{6}$/.test(x.code) && typeof x.on === 'boolean' && typeof x.name === 'string');
+  } catch (_) { return pendingMemory; }
+}
+function setPending(list) {
+  pendingMemory = list;
+  try { localStorage.setItem(PENDING_KEY, JSON.stringify(list)); } catch (_) { starStorageOK = false; }
+}
+function mergeStars(list, changes) {
+  for (const {code, name, on} of changes) {
+    list = list.filter(s => s.code !== code);
+    if (on) list.unshift({code, name});
+  }
+  return list;
+}
+function showSync(msg, retry = false) {
+  $('star-status').textContent = msg;
+  $('retry-stars').hidden = !retry;
+}
+function displayStars(list) {
+  if (JSON.stringify(loadStars()) !== JSON.stringify(list)) {
+    saveStars(list);
+    renderQuick();
+  }
+}
+function queueSync(delay = 300) {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncStarsFromCloud, delay);
+}
+// Replay only the edits made on this device. A failed read never pushes a stale local list.
 async function syncStarsFromCloud() {
-  const remote = await cloudGetStars();
-  if (remote !== null) {
-    saveStars(remote);
-    renderQuick();
-  } else {
-    await cloudPutStars(loadStars());
-  }
-  startAutoSync();
+  if (starSyncBusy) return;
+  starSyncBusy = true;
+  const sent = pendingStars();
+  if (sent.length) showSync('正在同步…');
+  try {
+    let remote = await cloudGetStars();
+    if (sent.length) {
+      const merged = mergeStars(remote, sent);
+      const codes = merged.map(s => s.code).join(',');
+      if (codes !== remote.map(s => s.code).join(',')) {
+        const value = utf8ToB64Url(codes || '[]');
+        if (value.length > 1024) throw new Error('limit');
+        await starRequest(cloudPutUrl(value), { method: 'POST', body: '' });
+        remote = await cloudGetStars();
+        if (remote.map(s => s.code).join(',') !== codes) throw new Error('Check failed');
+      }
+      const done = new Set(sent.map(x => x.id));
+      setPending(pendingStars().filter(x => !done.has(x.id)));
+    }
+    const later = pendingStars();
+    displayStars(mergeStars(remote, later));
+    showSync(later.length ? '待同步' : '已同步');
+    if (later.length) queueSync();
+  } catch (err) {
+    const dirty = pendingStars().length;
+    showSync(err.message === 'limit' ? '星标过多，请减少后重试' :
+      dirty ? (starStorageOK ? '本机已保存，待同步' : '本页暂存，待同步') : '云端暂不可用', true);
+  } finally { starSyncBusy = false; }
 }
 function isStarred(code) {
   return loadStars().some(x => x.code === String(code));
 }
-async function toggleStar(code, name) {
+function setStar(code, name, on) {
   code = String(code || '');
   if (!/^\d{6}$/.test(code)) return;
-  let list = loadStars();
-  if (list.some(x => x.code === code)) {
-    list = list.filter(x => x.code !== code);
-  } else {
-    list = [{ code, name: name || code }].concat(list);
-  }
-  saveStars(list);
-  renderQuick();
-  updateStarButton();
-  // 先读云端最新再合并写回，降低多设备并发覆盖
-  const remote = await cloudGetStars();
-  let merged = list;
-  if (remote !== null) {
-    const had = remote.some(x => x.code === code);
-    merged = had ? (list.some(x => x.code === code) ? remote.map(x => x.code === code ? { code, name: name || code } : x) : remote.filter(x => x.code !== code))
-                 : (list.some(x => x.code === code) ? [{ code, name: name || code }].concat(remote) : remote);
-    saveStars(merged);
-    renderQuick();
-    updateStarButton();
-  }
-  await cloudPutStars(merged);
+  const change = {code, name: String(name || code), on, id: Date.now() + '-' + Math.random()};
+  const pending = pendingStars().filter(x => x.code !== code);
+  setPending([...pending, change]);
+  displayStars(mergeStars(loadStars(), [change]));
+  showSync('待同步');
+  queueSync();
 }
+function toggleStar(code, name) {
+  setStar(code, name, !isStarred(code));
+}
+function collapseStars(collapsed) {
+  $('quick-list').hidden = collapsed;
+  $('fold-stars').textContent = collapsed ? '展开' : '收起';
+  $('fold-stars').setAttribute('aria-expanded', String(!collapsed));
+  try { localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0'); } catch (_) {}
+}
+function initStars() {
+  try { collapseStars(localStorage.getItem(COLLAPSE_KEY) === '1'); } catch (_) {}
+  $('fold-stars').onclick = () => collapseStars(!$('quick-list').hidden);
+  $('retry-stars').onclick = syncStarsFromCloud;
+  window.addEventListener('storage', e => {
+    if (e.key === STAR_KEY || e.key === PENDING_KEY) renderQuick();
+  });
+  window.addEventListener('online', () => queueSync(0));
+  window.addEventListener('focus', () => queueSync(0));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) queueSync(0); });
+  setInterval(() => { if (!document.hidden) syncStarsFromCloud(); }, 12000);
+  displayStars(mergeStars(loadStars(), pendingStars()));
+  syncStarsFromCloud();
+}
+
+
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -452,12 +498,13 @@ function renderQuick() {
   const box = $('quick-list');
   if (!box) return;
   const list = loadStars();
+  $('star-count').textContent = list.length + ' 只';
   if (!list.length) {
     box.innerHTML = '<span class="q-empty">暂无标星，点击公司名旁的 ☆ 即可加入快速访问</span>';
   } else {
     box.innerHTML = list.map(s =>
       '<span class="q-item"><button class="sm" data-code="' + s.code + '" title="' + escapeHtml(s.name) + ' ' + s.code + '">★ ' + escapeHtml(s.name) + '</button>' +
-      '<button class="q-rm" data-rm="' + s.code + '" title="取消标星">×</button></span>'
+      '<button class="q-rm" data-rm="' + s.code + '" title="取消标星" aria-label="取消标星 ' + escapeHtml(s.name) + '">×</button></span>'
     ).join('');
   }
   updateStarButton();
@@ -468,7 +515,9 @@ function updateStarButton() {
   const on = state.data && isStarred(state.data.code);
   btn.classList.toggle('on', !!on);
   btn.querySelector('.ico').textContent = on ? '★' : '☆';
-  btn.querySelector('.txt').textContent = on ? '已标星' : '标星';
+  btn.querySelector('.txt').textContent = on ? '取消标星' : '标星';
+  btn.setAttribute('aria-pressed', String(!!on));
+  btn.title = on ? '从快速访问移除' : '加入快速访问';
 }
 
 const $ = id => document.getElementById(id);
@@ -930,7 +979,7 @@ function bindEvents() {
   };
   $('quick-list').addEventListener('click', e => {
     const rm = e.target.closest('[data-rm]');
-    if (rm) { toggleStar(rm.dataset.rm); return; }
+    if (rm) { setStar(rm.dataset.rm, '', false); return; }
     const btn = e.target.closest('[data-code]');
     if (!btn) return;
     loadCompany(btn.dataset.code);
@@ -1006,7 +1055,7 @@ function bindEvents() {
 
 bindEvents();
 renderQuick();
-syncStarsFromCloud();
+initStars();
 loadUniverse();
 loadCompany('600519');
 </script>

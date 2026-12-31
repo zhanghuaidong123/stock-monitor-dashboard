@@ -11,7 +11,7 @@ const TOP_N = Number(process.env.TOP_N || 30);
 const CONCURRENCY = 4;
 
 fs.mkdirSync(DOCS, { recursive: true });
-for (const f of ['index.html', 'echarts.min.js', 'static-adapter.js']) {
+for (const f of ['index.html', 'laoa.html', 'echarts.min.js', 'static-adapter.js']) {
   fs.copyFileSync(path.join(ROOT, 'public', f), path.join(DOCS, f));
 }
 
