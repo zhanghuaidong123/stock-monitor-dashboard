@@ -133,12 +133,14 @@ footer{color:#9ca3af;font-size:11px;line-height:1.7;border-top:1px solid var(--l
     <div class="quick" id="quick-list" style="margin-top:0"></div>
     <div id="sync-panel" class="hidden" style="margin-top:12px;border-top:1px dashed var(--line);padding-top:12px">
       <div class="sub" style="margin-bottom:8px;line-height:1.7">
-        填入 GitHub 细粒度 Token（仅本仓库 Contents 读写），即可在多台设备间同步标星。Token 只保存在本机浏览器，不会写入网站代码。
-        <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:var(--blue)">去生成 Token</a>。
+        在<strong>每台电脑</strong>填入<strong>同一个</strong> GitHub 细粒度 Token（仅本仓库 Contents 读 / 写），标星即可自动跨设备同步；Token 只保存在本机浏览器，不写入网站代码。
+        <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:var(--blue)">去生成 Token</a>
+        （Repository access 选本仓库，Permissions → Contents 选 Read and write）。
       </div>
       <div class="search-row" style="max-width:560px">
         <input id="sync-token" type="password" placeholder="粘贴 github_pat_... Token" autocomplete="off">
         <button class="primary" id="sync-save">保存并同步</button>
+        <button id="sync-pull" title="立即从 GitHub 拉取最新标星">立即同步</button>
         <button id="sync-clear" title="清除本机 Token">断开</button>
       </div>
       <div class="sub" id="sync-status" style="margin-top:8px"></div>
@@ -359,10 +361,18 @@ function ghUrl() {
 function ghHeaders() {
   return { 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + getGhToken(), 'Content-Type': 'application/json' };
 }
+let lastGhError = '';
+function ghErrText() {
+  if (lastGhError === '401') return 'Token 无效或已过期';
+  if (lastGhError === '403') return 'Token 缺少本仓库 Contents 读写权限，或触发速率限制';
+  if (lastGhError === '404') return '仓库或文件路径不存在';
+  if (lastGhError === 'network') return '网络无法访问 GitHub';
+  return lastGhError ? ('GitHub 返回 ' + lastGhError) : '未知错误';
+}
 async function ghGetFile() {
   const r = await fetch(ghUrl() + '?ref=' + GH_SYNC.branch + '&t=' + Date.now(), { headers: ghHeaders(), cache: 'no-store' });
   if (r.status === 404) return { sha: null, stars: null };
-  if (!r.ok) throw new Error('GH GET ' + r.status);
+  if (!r.ok) { lastGhError = String(r.status); throw new Error('GH GET ' + r.status); }
   const j = await r.json();
   const text = b64ToUtf8(j.content || '');
   const parsed = JSON.parse(text);
@@ -370,11 +380,13 @@ async function ghGetFile() {
 }
 async function cloudGetStars() {
   if (!getGhToken()) return null;
-  try { return (await ghGetFile()).stars; } catch (_) { return null; }
+  try { lastGhError = ''; return (await ghGetFile()).stars; }
+  catch (e) { if (!lastGhError) lastGhError = 'network'; return null; }
 }
 async function cloudPutStars(list) {
   if (!getGhToken()) return false;
   try {
+    lastGhError = '';
     const cur = await ghGetFile();
     const body = {
       message: 'sync quick access stars',
@@ -383,8 +395,32 @@ async function cloudPutStars(list) {
     };
     if (cur.sha) body.sha = cur.sha;
     const r = await fetch(ghUrl(), { method: 'PUT', headers: ghHeaders(), body: JSON.stringify(body) });
+    if (!r.ok) lastGhError = String(r.status);
     return r.ok;
-  } catch (_) { return false; }
+  } catch (e) { if (!lastGhError) lastGhError = 'network'; return false; }
+}
+let autoSyncStarted = false;
+function startAutoSync() {
+  if (autoSyncStarted || !getGhToken()) return;
+  autoSyncStarted = true;
+  setInterval(() => { if (!document.hidden && getGhToken()) pullCloudStars(true); }, 15000);
+  window.addEventListener('focus', () => { if (getGhToken()) pullCloudStars(true); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && getGhToken()) pullCloudStars(true); });
+}
+async function pullCloudStars(silent) {
+  if (!getGhToken()) return;
+  const remote = await cloudGetStars();
+  if (remote === null) {
+    if (!silent) setSyncStatus('同步失败：' + ghErrText(), 'err');
+    return false;
+  }
+  const sig = JSON.stringify(remote);
+  if (sig !== localStorage.getItem(STAR_KEY)) {
+    saveStars(remote);
+    renderQuick();
+  }
+  if (!silent) setSyncStatus('已同步，标星与 GitHub 一致', 'ok');
+  return true;
 }
 async function syncStarsFromCloud() {
   if (!getGhToken()) { setSyncStatus('未开启云同步，标星仅保存在本机'); return; }
@@ -394,10 +430,12 @@ async function syncStarsFromCloud() {
     saveStars(remote);
     renderQuick();
     setSyncStatus('已开启云同步，标星与 GitHub 保持一致', 'ok');
+    startAutoSync();
   } else if (await cloudPutStars(loadStars())) {
     setSyncStatus('已开启云同步，本机标星已上传', 'ok');
+    startAutoSync();
   } else {
-    setSyncStatus('同步失败：Token 无效或网络异常，请检查后重试', 'err');
+    setSyncStatus('同步失败：' + ghErrText(), 'err');
   }
 }
 function setSyncStatus(msg, kind) {
@@ -435,10 +473,10 @@ async function toggleStar(code, name) {
       renderQuick();
       updateStarButton();
       const ok = await cloudPutStars(merged);
-      setSyncStatus(ok ? '已同步到 GitHub' : '同步失败：Token 无效或网络异常', ok ? 'ok' : 'err');
+      setSyncStatus(ok ? '已同步到 GitHub' : '同步失败：' + ghErrText(), ok ? 'ok' : 'err');
     } else {
       const ok = await cloudPutStars(list);
-      setSyncStatus(ok ? '已同步到 GitHub' : '同步失败：Token 无效或网络异常', ok ? 'ok' : 'err');
+      setSyncStatus(ok ? '已同步到 GitHub' : '同步失败：' + ghErrText(), ok ? 'ok' : 'err');
     }
   }
 }
@@ -921,13 +959,19 @@ function bindEvents() {
     if (remote === null) {
       // 可能是 Token 无效，也可能是云端还没有文件；尝试写入来区分
       const ok = await cloudPutStars(loadStars());
-      if (ok) setSyncStatus('已开启云同步，本机标星已上传', 'ok');
-      else { setGhToken(''); setSyncStatus('Token 无效或缺少本仓库 Contents 写权限，已清除', 'err'); }
+      if (ok) { setSyncStatus('已开启云同步，本机标星已上传', 'ok'); startAutoSync(); }
+      else { setGhToken(''); setSyncStatus('同步失败：' + ghErrText() + '（Token 已清除）', 'err'); }
     } else {
       saveStars(remote);
       renderQuick();
       setSyncStatus('已开启云同步，已拉取云端标星', 'ok');
+      startAutoSync();
     }
+  };
+  $('sync-pull').onclick = async () => {
+    if (!getGhToken()) { setSyncStatus('请先在上方填入并保存 Token', 'err'); return; }
+    setSyncStatus('正在从 GitHub 拉取…');
+    await pullCloudStars(false);
   };
   $('sync-clear').onclick = () => {
     setGhToken('');
