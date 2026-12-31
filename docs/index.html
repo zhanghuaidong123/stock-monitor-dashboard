@@ -1056,7 +1056,8 @@ bindEvents();
 renderQuick();
 initStars();
 loadUniverse();
-loadCompany('600519');
+const initCode = new URLSearchParams(location.search).get('code');
+loadCompany(/^\d{6}$/.test(initCode || '') ? initCode : '600519');
 </script>
 </body>
 </html>
