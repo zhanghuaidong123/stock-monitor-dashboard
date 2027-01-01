@@ -53,6 +53,34 @@ footer{padding:19px 0 30px}footer p{margin:5px 0}#toast{position:fixed;left:50%;
 #poolrows td:nth-child(3):before{content:'估值 ';color:var(--sub)}#poolrows td:nth-child(5):before{content:'买点 ≤ ';color:var(--sub)}#poolrows td:nth-child(6):before{content:'持有 ';color:var(--sub)}
 #holdings td:last-child .row{flex-direction:column;gap:0}#holdings .plain{font-size:11px}#holdings td small{white-space:normal}}
 @media(max-width:385px){.cap{padding:12px}.stats b{font-size:14px}.amount{font-size:19px}.backup{flex-wrap:wrap}#ideas .stock{font-size:12px}.cap .bar>small{font-size:11px}}
+.pair{align-items:stretch}.pair .card{display:flex;flex-direction:column}.pair .cap .bar{min-height:32px}.manage,.links a,.links button,.posTools button{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-weight:600;font-size:12px;line-height:1.4;color:#305a86;background:#f1f6fb;border:1px solid #dce7f1;border-radius:7px;padding:6px 8px;cursor:pointer;text-decoration:none}
+.manage{color:#075d50;border-color:#b7d6cc;background:#fff;padding:6px 11px}.links{display:flex;gap:6px;justify-content:flex-end}
+.links button.ai{background:#e7f6f0;color:#006551;border-color:#cceade}.links button.ai:hover,.manage:hover{background:#d3f1e5}.links a:hover{background:#dceafa}
+.pair td,.pair th{padding-inline:6px}.pair td:first-child,.pair th:first-child{padding-left:18px}.pair td:last-child,.pair th:last-child{padding-right:18px}
+.pair th:last-child{text-align:center}.pair table{table-layout:fixed}.pair :is(th,td):nth-child(1){width:20%}.pair :is(th,td):nth-child(2){width:17%}.pair :is(th,td):nth-child(3){width:17%}.pair :is(th,td):nth-child(4){width:19%}.pair :is(th,td):nth-child(5){width:27%}
+.pair .links{justify-content:center}
+#holdings{border:0;flex:1;display:flex;flex-direction:column}#holdings .bar{background:none}.backup{margin-top:auto}
+#holdings td small{white-space:nowrap}.yes{color:var(--g)}.soon{color:#966318}
+.flat{flex:1;min-height:205px;text-align:center;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.flat>div{padding:12px;background:#ecf6f2;border-radius:50%;color:#4a9581;margin-bottom:4px}
+dialog{border:0;border-radius:18px;color:inherit;padding:0;width:min(555px,94vw);max-width:none;max-height:89dvh;box-shadow:0 20px 70px #102e3a31;overscroll-behavior:contain}
+dialog::backdrop{background:#0b272c69;backdrop-filter:blur(3px)}
+.dialogTop{padding:16px 22px;background:white;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1}
+.close{border:none;font-size:21px;font-weight:400;background:#f3f6f5;border-radius:50%;padding:0;width:30px;height:30px}
+#manager .backup{margin:0}#editor{padding:20px 22px}.posTools button{color:#ae5421;border-color:#ead5c7;background:#fff9f4}
+[hidden]{display:none!important}#insight{width:min(590px,94vw)}#analysis{padding:15px 22px 22px}#analysis p{line-height:1.8;margin:9px 0;color:#324e50}
+#analysis h3{font-size:15px;margin-top:17px;padding-top:15px;border-top:1px solid var(--line)}
+#analysis h2{font-size:17px;color:#075949}.byline{font-size:13px;color:#527174}.verdict,.compare{margin:12px 0 16px;background:#edf7f3;border-radius:12px;padding:15px 18px}.compare{background:#f3f6fc;margin-top:16px}.compare p{margin-bottom:0!important}
+.metrics{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:8px;margin:14px 0 8px}.metrics b{font-size:19px}
+.explain{margin-top:16px;font-size:12px;line-height:1.7;color:var(--sub)}body:has(dialog[open]){overflow:hidden}
+@media(min-width:981px) and (max-width:1230px){.pair .links{gap:3px}.pair .links :is(a,button){padding:5px 4px;font-size:11px}.pair :is(td,th):first-child{padding-left:10px}.pair :is(td,th):last-child{padding-right:8px}.pair td b,.pair .stock{font-size:13px}}
+@media(max-width:720px){.pair .cap .bar{min-height:30px}.pair table{table-layout:auto}.pair td,.pair th{padding-inline:3px;width:auto!important}.pair :is(td,th):first-child{padding-left:8px}.pair :is(td,th):last-child{padding-right:7px}
+.pair .links{flex-direction:column;align-items:end;gap:4px}.pair .links :is(a,button){padding:4px 6px;font-size:11px;min-width:61px}
+.pair th:last-child{text-align:right;padding-right:22px}.pair td b{font-size:12px}#holdings td small,.pair td small{font-size:10px}
+#poolrows td:nth-child(7){grid-row:3;grid-column:1/2}#poolrows td:last-child{grid-column:2/4}#poolrows .links{gap:4px}#poolrows .links :is(a,button){padding:7px 9px}
+#manager .backup{flex-wrap:wrap}#manager .save{flex-wrap:wrap}.dialogTop,#analysis,#editor{padding:14px}.metrics b{font-size:15px}.metrics small{font-size:11px}.verdict{padding:12px}.flat{min-height:145px}
+}
+@media(min-width:981px){.pair .scroll{max-height:590px}.pair thead th{position:sticky;top:0;z-index:1}}
 </style></head><body>
 <header><div class="wrap bar">
 <div class="row brand"><span id="logo"></span>我的老A<a class="back" href="./">← 股市分析</a></div>
@@ -67,17 +95,17 @@ footer{padding:19px 0 30px}footer p{margin:5px 0}#toast{position:fixed;left:50%;
 </section>
 <section class="card" id="mine">
 <div id="personal" class="cap"></div>
-<form id="editor" autocomplete="off">
-<div class="bar"><h3 id="editTitle">填写实际持仓</h3><button type="button" onclick="resetForm()" class="plain" id="cancel">清空输入</button></div>
-<div class="inputs">
-<label>股票<select id="ticker" required></select></label>
-<label>持股总数（股）<input id="shares" type="number" min="1" step="1" max="100000000" placeholder="如 500" required inputmode="numeric"></label>
-<label>成本均价（元）<input id="price" type="number" min="0.000001" step="any" max="1000000" placeholder="实际均价" required inputmode="decimal"></label>
-<label>最近调整日期<input type="date" id="when" required></label>
-</div>
-<div class="bar save"><small id="subtotal">可以选择观察池中的任意股票</small><button class="primary" id="save">保存持仓</button></div>
-<div id="error" role="alert"></div>
-</form>
+
+
+
+
+
+
+
+
+
+
+
 <div id="holdings"></div>
 <div class="bar backup"><small>持仓仅存于本机浏览器</small><div class="row"><button class="plain" onclick="backup()">导出持仓</button><button class="plain" onclick="$('upload').click()">导入持仓</button></div></div>
 </section>
@@ -88,6 +116,18 @@ footer{padding:19px 0 30px}footer p{margin:5px 0}#toast{position:fixed;left:50%;
 </section>
 </main>
 <footer class="wrap"><p>行情与前复权日线来自 <a href="https://gu.qq.com/" target="_blank" rel="noopener">腾讯证券</a>，可能延迟。交易日历参考 <a href="https://www.sse.com.cn/disclosure/announcement/general/c/c_20261223_10841920.shtml" target="_blank" rel="noopener">上交所</a>、<a href="https://www.szse.cn/disclosure/notice/general/t20261223_624535.html" target="_blank" rel="noopener">深交所</a>。时间均为北京时间。</p><p>买卖提示按内置的三档估值、同股间隔 7 天、超配及高估减仓规则定期重算。仅供复核，未接入实时大模型或券商，不会自动交易。预算按当前持仓成本计算，未计已实现盈亏和分红。</p><p>开启桌面提醒需要浏览器授权，后台标签可能延迟。关闭页面后停止监控。换设备可导出、导入持仓。</p></footer>
+<dialog id="manager" aria-labelledby="mgTitle"><div class="bar dialogTop"><h2 id="mgTitle">管理持仓</h2><button class="close" aria-label="关闭" onclick="closeManager()">×</button></div><form id="editor" autocomplete="off">
+<div class="bar"><h3 id="editTitle">更新实际持仓</h3><button type="button" onclick="resetForm()" class="plain" id="cancel">重新选择</button></div>
+<div class="inputs">
+<label>股票<select id="ticker" required></select></label>
+<label>持股总数（股）<input id="shares" type="number" min="1" step="1" max="100000000" placeholder="如 500" required inputmode="numeric"></label>
+<label>成本均价（元）<input id="price" type="number" min="0.000001" step="any" max="1000000" placeholder="实际均价" required inputmode="decimal"></label>
+<label>最近调整日期<input type="date" id="when" required></label>
+</div>
+<div class="bar save"><small id="subtotal">请按券商 App 的实际持股总数和均价更新</small><button class="primary" id="save">保存持仓</button></div>
+<div id="error" role="alert"></div>
+</form><div class="bar backup"><small>仅更新本机持仓，保存后覆盖原值。</small><div class="posTools"><button type="button" id="clearPos" hidden>清零此股</button></div></div></dialog>
+<dialog id="insight" aria-labelledby="company"><div class="bar dialogTop"><h2 id="company"></h2><button class="close" aria-label="关闭" onclick="this.closest(&quot;dialog&quot;).close()">×</button></div><div id="analysis"></div></dialog>
 <div id="toast" role="status" hidden></div><input hidden type="file" id="upload" accept=".json,application/json">
 <script>
 'use strict';
@@ -215,26 +255,57 @@ function resetForm(){
 }
 function preview(){
  const code=$('ticker').value,h=book.holdings[code],n=+$('shares').value,p=+$('price').value;
- $('editTitle').textContent=h?.n?'修改当前持仓':'填写实际持仓';
+ $('editTitle').textContent=h?.n?'修改当前持仓':'更新实际持仓'; $('clearPos').hidden=!h?.n;
  $('save').textContent=h?.n?'更新持仓':'保存持仓';
- $('subtotal').textContent=n>0&&p>0?'成本 '+cash(n*p)+' · 占预算 '+pct(n*p/total):h?.n?'填调整后的总股数和均价，会替换原持仓。':'可选任意一家，填写实际持股总数和均价。'
+ $('subtotal').textContent=n>0&&p>0?'成本 '+cash(n*p)+' · 占预算 '+pct(n*p/total):h?.n?'填调整后的总股数和均价，会替换原持仓。':'请按券商 App 的持股总数和均价更新。'
 }
-function fill(code,idea=false,move=true){
- const h=book.holdings[code],r=idea?model(blank()).rows.find(x=>x.s.code===code):null;
- if(idea&&!r?.n)return toast('行情已变化，请先刷新参考清单。');
- if(idea&&h?.n)return fill(code,false,move);
- $('ticker').value=code;$('shares').value=idea?r.n:h?.n||'';
- $('price').value=idea?r.q.p:h?.n?+(h.cost/h.n).toFixed(6):'';
- $('when').max=today();$('when').value=idea||!h?.n?today():h.last;
- dirty=idea;$('error').textContent='';preview();
- if(idea)$('subtotal').textContent='已带入参考数值。请按实际成交修改后保存。';
- if(move){$('editor').scrollIntoView({block:'nearest',behavior:'smooth'});$('shares').focus({preventScroll:true});$('shares').select()}
+function links(s,ref=false){
+ return '<div class="links"><a href="./?code='+s.code+'">我的分析</a><button type="button" class="ai" onclick="openInsight('+s.i+','+ref+')">AI分析</button></div>'
 }
-function selectRow(i,idea=false){
- if(dirty&&!confirm('放弃尚未保存的输入？'))return;
- fill(stocks[i].code,idea)
+function compareRow(r,ref){
+ const {s,q,h}=r;
+ return '<tr><td>'+stockLabel(s)+'</td><td><b>'+dec(q.p)+'</b><small>'+(ref?'≤ '+dec(r.limitPrice):'成本 '+dec(h.cost/h.n))+'</small></td><td><b>'+money(ref?r.n:h.n)+'</b><small class="'+(ref?'':r.kind)+'">'+(ref?'第 '+r.tier+' 档':action(r))+'</small></td><td><b class="teal">'+cash(ref?r.amt:r.mv)+'</b><small>'+pct(ref?r.amt/total:r.weight)+'</small></td><td>'+links(s,ref)+'</td></tr>'
 }
-$('ticker').onchange=()=>fill($('ticker').value,false,false);
+function reference(ref){
+ $('refHead').innerHTML=heading('参考买入',ref.cnt+' 家',['参考总额','建仓比例','剩余预算','按空仓独立测算'],[cash(ref.target),pct(ref.target/total),cash(total-ref.target)],ref.target/total,'仅供参考，按当前估值筛选。请在券商 App 核对并操作。');
+ $('ideas').innerHTML=grid(['股票','现价 / 上限','参考股数','金额 / 占比','分析'],ref.buys.map(r=>compareRow(r,true)).join(''))+(ref.cnt?'':empty(live.size?'暂时没有符合条件的股票':'等待有效行情','行情不足时不会生成买入股数。'))
+}
+function personal(m){
+ const pnl=round(m.value-m.cost);
+ $('personal').innerHTML=heading('我的持仓',m.held+' 家',['持仓成本','成本仓位','持仓市值','<button type="button" class="manage" onclick="manage()">管理持仓</button>'],[cash(m.cost),pct(m.cost/total),cash(m.value)],m.cost/total,'浮动盈亏 '+number(pnl,true)+'　·　剩余预算 '+cash(m.room)+(m.cost>total?'　已超预算':''));
+ const rows=m.heldRows.slice().sort((a,b)=>Number(b.reduce)-Number(a.reduce)||b.mv-a.mv);
+ $('holdings').innerHTML=grid(['股票','现价 / 成本','持有股数','市值 / 仓位','分析'],rows.map(r=>compareRow(r,false)).join(''))+
+ (m.held?'':'<div class="flat"><div>'+svg('logo',28)+'</div><b>当前为空仓</b><small>在券商 App 成交后，点「管理持仓」更新股数和成本。</small></div>')
+}
+function manage(){
+ resetForm();$('manager').showModal();$('ticker').focus()
+}
+function fill(code){
+ const h=book.holdings[code];$('ticker').value=code;
+ $('shares').value=h?.n||'';$('price').value=h?.n?+(h.cost/h.n).toFixed(6):'';
+ $('when').max=today();$('when').value=h?.n?h.last:today();
+ dirty=false;$('error').textContent='';preview()
+}
+$('ticker').onchange=()=>fill($('ticker').value);
+$('clearPos').onclick=()=>{const s=stocks.find(s=>s.code===$('ticker').value);if(s&&book.holdings[s.code]?.n)removeHolding(s.i)};
+$('manager').onclose=resetForm;
+$('manager').oncancel=e=>{if(dirty&&!confirm('放弃未保存的修改？'))e.preventDefault()};
+function closeManager(){if(!dirty||confirm('放弃未保存的修改？'))$('manager').close()}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 $('editor').oninput=e=>{
  if(e.target===$('ticker'))return;
  const old=book.holdings[$('ticker').value];
@@ -245,12 +316,12 @@ $('editor').onsubmit=e=>{
  e.preventDefault();if(localWarn)return toast('请先重新载入或导入有效持仓。');
  const code=$('ticker').value,c=structuredClone(book);
  c.holdings[code]={n:+$('shares').value,cost:round(+$('shares').value*+$('price').value),last:$('when').value};
- try{persist(c);resetForm();toast('已更新我的持仓')}catch(err){$('error').textContent=err.message}
+ try{persist(c);resetForm();$("manager").close();toast('已更新我的持仓')}catch(err){$('error').textContent=err.message}
 };
 function removeHolding(i){
  const s=stocks[i];if(!confirm('将 '+s.name+' 的本机持仓清零？只修改页面数据。'))return;
  const c=structuredClone(book);c.holdings[s.code]={n:0,cost:0,last:today()};
- try{persist(c);if($('ticker').value===s.code)resetForm();toast('持仓已清零')}catch(e){toast(e.message)}
+ try{persist(c);if($('ticker').value===s.code)resetForm();$("manager").close();toast('持仓已清零')}catch(e){toast(e.message)}
 }
 try{let c=JSON.parse(localStorage.getItem(key+'market'));for(let s of allMeta){let k=s.code,q=c.q[k];if(validQuote(q)&&(!quotes[k]||q.day+q.time>=quotes[k].day+quotes[k].time))quotes[k]=q;if(Array.isArray(c.k[k])&&c.k[k].length>1&&c.k[k].every(a=>dayOK(a[0])&&nz(a[1])))kl[k]=c.k[k]}}catch{}
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4200)}
@@ -409,25 +480,87 @@ function grid(headers,body){
  return '<div class="scroll"><table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>'
 }
 function empty(head,body=''){return '<div class="empty"><b>'+head+'</b>'+body+'</div>'}
-function reference(ref){
- $('refHead').innerHTML=heading('参考买入',ref.cnt+' 家',['参考总额','建仓比例','剩余预算','按空仓独立测算'],[cash(ref.target),pct(ref.target/total),cash(total-ref.target)],ref.target/total,'按最新有效行情测算。点「带入」可预填，保存后才会计入持仓。');
- $('ideas').innerHTML=ref.cnt?grid(['股票','现价 / 上限','参考股数','参考金额',''],ref.buys.map(r=>{
- const held=book.holdings[r.s.code]?.n;
- return '<tr><td>'+stockLabel(r.s)+'</td><td><b>'+dec(r.q.p)+'</b><small>≤ '+dec(r.limitPrice)+'</small></td><td><b>'+money(r.n)+'</b><small>第 '+r.tier+' 档</small></td><td><b class="teal">'+cash(r.amt)+'</b><small>'+pct(r.amt/total)+'</small></td><td><button aria-label="'+(held?'编辑':'带入')+r.s.name+'" class="mini" onclick="selectRow('+r.s.i+','+(!held)+')">'+(held?'已持有':'带入')+'</button></td></tr>'
- }).join('')):empty(live.size?'暂时没有符合条件的股票':'等待有效行情','行情不足时不会生成买入股数。')
+const facts=[["零售存款与财富管理是长期优势。2026 年三季度末不良率 0.94%，拨备覆盖率 389.39%。","https://s3gw.cmbimg.com/lb5001-cmbweb-prd-1255000097/cmbir/20261030/3170338a-b297-4f7d-8a18-de6bbd1d7f24.pdf"],["通信订阅贡献经常性收入。前三季度经营现金流增长 15.1%，但净利润下滑，分红仍要看资本开支。","https://pdf.dfcfw.com/pdf/H2_AN202610201830723567_1.pdf"],["动力电池与储能共用研发和供应链。前三季度扣非利润增长 32.68%，经营现金流下降 23.60%，分批观察。","https://disc.static.szse.cn/disc/disk03/finalpage/2026-10-21/0b788700-eb1b-45d1-a7a9-c6e5646b386b.PDF"],["家电渠道与供应链可向楼宇科技延伸。前三季度经营现金流下降 29.58%，需要核对汇兑和营运资金影响。","https://static.cninfo.com.cn/finalpage/2026-10-30/1225645132.PDF"],["时效件网络与企业客户有利于稳定单票收入。11 月单票收入同比增长 4.83%，要看改善能否转为利润。","https://www.cs.com.cn/ssgs/01/2026/12/18/detail_2026121810060352.html"],["白药品牌有助于口腔护理等产品复购，前三季度经营现金流增长 9.38%。增长偏慢，不追高。","https://vip.stock.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=12678862&stockid=000538"],["核心走廊同时收取客票与线路服务收入。前三季度经营现金流约 169.65 亿元，高于同期归母利润。","https://data.eastmoney.com/notices/detail/601816/AN202610301831225026.html"],["出口及售后网络提供增量。前三季度扣非利润增长 18.45%，前 11 个月销量下滑 7.06%，所以限制仓位。","https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=12736796&stockid=600066"],["新药上市与对外授权提供长期机会。前三季度扣非利润增长 11.70%，估值对临床与商业化进度敏感。","https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1027/2026102700568_c.pdf"],["矿山扩产提供增量，前三季度经营现金流增长约 62%。利润对铜金价格敏感，因此只配较小比例。","https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=12658030&stockid=601899"],["精密制造的规模优势取决于良率和新品份额。",""],["电网自动化与调度系统受益于电网升级。",""],["大型银行的存款基础有利于稳定资金成本。",""],["品牌与渠道优势有助于维持定价能力。",""],["梯级水电站具备长期发电能力，适合跟踪现金分红。",""],["大尺寸和高附加值玻璃有望提升单车价值。",""],["海外品牌及渠道是持续观察的重点。",""],["低温和常温产品的渠道覆盖有利于日常复购。",""],["设备装机后可持续带来耗材与服务需求。",""],["调味品复购稳定，渠道密度有利于规模经营。",""],["工业自动化的长期机会取决于客户留存和订单质量。前三季度经营现金流同比下降 77.22%，即使估值达标，也要先确认回款改善。","https://static.cninfo.com.cn/finalpage/2026-10-27/1225623209.PDF"],["整车与电池一体化有助于控制成本。",""],["从研发到生产的服务链有助于留住客户。",""],["视频感知技术可用于工业和商业场景。",""],["芯片设备验证周期长，客户导入后可形成复购。",""],["发动机与动力系统有售后服务和更新需求。",""],["一体化生产有助于降低材料成本。",""],["煤电运一体化有望缓和单一业务的周期波动。",""],["设备更新需求与海外销售有望带动订单。",""],["国际旅客恢复有助于改善航空和商业收入。",""]];
+let activeInsight=null;
+const multiple=x=>Number(x.toFixed(4))+' 倍';
+function reasoning(r,m){
+ const {s,q,h,o,tier,bands,weight,min}=r;
+ const val=s.metric==='PB'?'市净率':'滚动市盈率',at=val+' '+multiple(q.m);
+ const ratio=pct(weight),gain=h.n?r.mv/h.cost-1:0;
+ const high=o.v*cfg.high/100,over=o.w*cfg.over/100;
+ const b=bands[r.next],limit=b.price,unit=min*q.p;
+ const quote='现价 ¥'+dec(q.p);
+ const held=h.n>0;
+ const trigger='当市值占比超过 '+ +over.toFixed(3)+'%，或'+val+'达到 '+multiple(high)+' 且浮盈至少 '+cfg.gain+'% 时，复核减仓。';
+ const windowText='上次调整在 '+h.last+'，同一只股票间隔 '+cfg.wait+' 个自然日。下次复核 '+r.date+'。';
+ if(!r.ok)return ['为什么暂不判断',r.msg+'。保存的报价仅供查看，暂不计算股数。','请刷新行情并核对报价时间、成交量和估值。'];
+ if(r.reduce||r.tag==='减仓观察'){
+  const heavy=weight>over/100+1e-8;
+  const why=heavy?'当前占比高于 '+ +over.toFixed(3)+'% 的减仓线。股价回落时，它对总资产的影响偏大。':at+'，达到 '+multiple(high)+' 的高估线，且浮盈 '+pct(gain)+' 已达到 '+cfg.gain+'%。分批兑现部分收益可以降低估值回落的影响。';
+  if(!r.reduce)return ['为什么先等再减',why,windowText];
+  return [r.cut?'为什么考虑卖出一部分':'为什么先复核持仓',why,r.cut?'本轮参考减持 '+cn(r.cut)+'，约 '+cash(r.amount)+'，减后余 '+cn(h.n-r.cut)+'。每次最多减 '+cfg.trim+'%'+(heavy?'，以回到 '+o.w+'% 的目标权重为限。':'。'):'按每次最多减 '+cfg.trim+'% 和当前超配量折算，不足 '+min+' 股，本轮不列卖出数量。']
+ }
+ if(r.tag==='接近减仓')return ['为什么先持有','市值占比 '+ratio+'，'+at+'，浮动收益率 '+pct(gain)+'。接近减仓条件，尚未触发。',trigger];
+ if(r.tag==='间隔期')return ['为什么等待',windowText,'到期后再按最新报价、估值和剩余预算重算。'+(held?trigger:'')];
+ if(r.tag==='预算不足'||r.kind==='full'){
+  const space=Math.max(0,Math.min(r.cap-h.cost,m.nav*o.w/100-r.mv));
+  return [held?'为什么不再加仓':'为什么暂不买入',quote+'，按 '+min+' 股测算至少需要 '+cash(unit)+'。单股上限为总预算的 '+o.w+'%（'+cash(r.cap)+'），当前可增加的额度为 '+cash(space)+'。'+(held?'':'按单股上限计算，最低申报数量对应的股价不能超过 ¥'+dec(Math.floor(space/min*100)/100)+'。'),held?trigger:'在单股预算内买得下最低股数、且估值达到相应档位后，才会列入清单。']
+ }
+ if(r.tag==='额度不足')return ['为什么等待资金',at+'，达到第 '+tier+' 档。但按折价顺序分配后，剩余额度不足以买入 '+cn(min)+'。','等实际可用预算恢复再复核，未成交的卖出不会增加额度。'];
+ if(r.n){
+  const safe=bands[tier-1],discount=1-q.m/o.v;
+  const idea=at+'，'+(discount>0.0001?'较首档 '+multiple(o.v)+' 低 '+pct(discount):'达到首档 '+multiple(o.v))+'，符合第 '+tier+' 档。该档累计成本上限 '+cash(safe.budget)+'。本轮分配上限 '+cash(r.need)+'，按现价和申报单位向下取整。';
+  return [held?'为什么考虑加仓':'为什么考虑买入',idea,'按现价测算'+(held?'增加 ':'买入 ')+cn(r.n)+'，约 '+cash(r.amt)+'。该股数对应的参考买价不高于 ¥'+dec(r.limitPrice)+'，价格变动后需重算。']
+ }
+ if(!limit)return ['为什么等待','暂无有效的买入参考价。','等待报价和估值更新。'];
+ const depth=limit<q.p?'按当前财务数据折算，参考价为 ¥'+dec(limit)+'，距现价还需回落约 '+pct(1-limit/q.p)+'。':'下一档可用额度仍需满足最低申报数量。';
+ const prior=tier?'前 '+tier+' 档的剩余额度不足以再买 '+cn(min)+'。':'';
+ return [held?'为什么持有等待':'为什么等待',prior+at+'，下一档要求不高于 '+multiple(b.m)+'。'+depth,'若财报或估值变化，参考价也会调整。'+(held?trigger:'达到条件后再根据预算计算股数。')]
 }
+function openInsight(i,ref){
+ activeInsight={i,ref};renderInsight();$('insight').showModal();$('insight').scrollTop=0
+}
+function renderInsight(){
+ if(!activeInsight)return;
+ const {i,ref}=activeInsight,personal=model(),real=personal.rows[i],m=ref?model(blank()):personal,r=m.rows[i],{q,s,h}=r;
+ const [why,logic,next]=reasoning(r,m),[story,src]=facts[i];
+ const own=real.h.n?'你持有 '+cn(real.h.n)+'，均价 ¥'+dec(real.h.cost/real.h.n)+'，市值占比 '+pct(real.weight)+'。':'你尚未持有这家公司。';
+ const contrast=ref&&(real.h.n||real.tag!==r.tag||real.n!==r.n||!real.ok);
+ const other=contrast?'<div class="compare"><b>按我的持仓 · '+action(real)+'</b><p>'+own+' '+reasoning(real,personal).slice(1).join('')+'</p></div>':'';
+ $('company').textContent=s.name+' · AI分析';
+ $('analysis').innerHTML='<div class="byline">'+s.code+'　'+s.industry+'　·　'+(ref?'参考买入，按空仓测算':'按我的持仓测算')+'</div>'+
+ '<div class="verdict"><div class="bar"><h2>'+why+'</h2><span class="pill '+r.kind+'">'+(ref?(r.n?'买 '+cn(r.n):r.tag):action(r))+'</span></div>'+
+ '<div class="metrics"><div><small>参考行情</small><b>¥'+dec(q.p)+'</b></div><div><small>'+(s.metric==='PB'?'市净率 PB':'滚动市盈率 PE')+'</small><b>'+(q.m>0?multiple(q.m):'—')+'</b></div><div><small>首档门槛</small><b>'+multiple(r.o.v)+'</b></div></div>'+
+ '<small>'+q.day+' '+q.time+'　·　'+(r.ok?'腾讯证券':'历史参考或数据不全')+'</small></div>'+
+ '<p>'+(!ref&&h.n?own:'')+logic+'</p><p>'+next+'</p>'+other+
+ '<h3>我关注的长期因素</h3><p>'+story+'</p><p>'+s.note+'</p>'+
+ (src?'<small>2026 年财务或经营数据　<a href="'+src+'" target="_blank" rel="noopener noreferrer">查看披露资料 ↗</a></small>':'')+
+ '<div class="explain">AI 整理公司要点，网站按内置规则计算。行情和持仓变化会更新数字及判断，未实时读取新闻或调用大模型。估值门槛是参考假设，交易前请核对最新公告。</div>'
+}
+$('insight').onclose=()=>activeInsight=null;
+for(const d of [$('manager'),$('insight')])d.addEventListener('click',e=>{
+ if(e.target!==d)return;
+ const b=d.getBoundingClientRect();
+ if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom){if(d.id==='manager')closeManager();else d.close()}
+})
+
+
+
+
+
+
 function action(r){
  if(localWarn)return '待核对';
  if(r.cut)return '减 '+cn(r.cut);
  if(r.n)return (r.h.n?'加 ':'买 ')+cn(r.n);
  return r.tag
 }
-function personal(m){
- const pnl=round(m.value-m.cost);
- $('personal').innerHTML=heading('我的持仓',m.held+' 家',['持仓成本','成本仓位','持仓市值',m.held?'浮动盈亏 '+number(pnl,true):'按实际填写'],[cash(m.cost),pct(m.cost/total),cash(m.value)],m.cost/total,'剩余预算 '+cash(m.room)+'　·　市值占比 '+pct(m.value/(m.nav||1))+(m.cost>total?'　已超预算':''));
- const holdings=m.heldRows.slice().sort((a,b)=>Number(b.reduce)-Number(a.reduce)||b.mv-a.mv);
- $('holdings').innerHTML=m.held?'<div class="bar"><b>已持有</b><small>上方填写总数，保存后覆盖原值</small></div>'+grid(['股票','股数 / 均价','市值 / 仓位','操作参考',''],holdings.map(r=>'<tr><td>'+stockLabel(r.s)+'</td><td>'+money(r.h.n)+'<small>¥'+dec(r.h.cost/r.h.n)+'</small></td><td>'+cash(r.mv)+'<small>'+pct(r.weight)+'</small></td><td><span class="pill '+r.kind+'">'+action(r)+'</span><small>'+r.msg+'</small></td><td><div class="row"><button class="plain" onclick="selectRow('+r.s.i+')">编辑</button><button class="plain sell" onclick="removeHolding('+r.s.i+')">清零</button></div></td></tr>').join('')):empty('当前为空仓','可从参考清单带入，也可以自行选股填写。')
-}
+
+
+
+
+
+
 function switchFilter(i){filter=i;showPool(model())}
 function showPool(m){
  const full=[...new Set([...m.sells,...m.buys,...m.heldRows,...m.watch])];
@@ -436,9 +569,9 @@ function showPool(m){
  const list=groups[filter].filter(r=>(r.s.name+r.s.code).toLowerCase().includes(f));
  $('summary').textContent=localWarn?'个人提示暂停':'按我的持仓测算 · 可买 '+cash(m.target)+'　可减 '+cash(m.sold);
  $('filters').innerHTML=['全部','买入','减仓','持仓','观察','临近'].map((name,i)=>'<button class="'+(filter===i?'on':'')+'" aria-pressed="'+(filter===i)+'" onclick="switchFilter('+i+')">'+name+' '+groups[i].length+'</button>').join('');
- $('poolrows').innerHTML=(list.length?grid(['股票 / 代码','现价 / 涨跌','估值','<span class="curve">近 30 日走势</span>','参考买价 ≤','我的持仓','操作参考',''],list.map(r=>{
+ $('poolrows').innerHTML=(list.length?grid(['股票 / 代码','现价 / 涨跌','估值','<span class="curve">近 30 日走势</span>','参考买价 ≤','我的持仓','操作参考','分析'],list.map(r=>{
  const {s,q,h}=r,chg=q.p/q.prev-1,price=r.ok&&!r.reduce&&!r.block&&r.kind!=='full'?(r.limitPrice||r.bands[r.next].price):null;
- return '<tr><td>'+stockLabel(s)+'</td><td><b>'+dec(q.p)+'</b><small class="'+(chg>0?'up':'dn')+'">'+(chg>0?'+':'')+pct(chg)+'</small></td><td>'+s.metric+' '+(q.m>0?dec(q.m):'—')+'</td><td class="curve">'+(spark(s.code)||'—')+'</td><td>'+(price?'¥'+dec(price):'—')+'<small>'+(price?'第 '+(r.n?r.tier:r.next+1)+' 档':'')+'</small></td><td>'+cn(h.n)+'<small>'+(h.n?pct(r.weight):'')+'</small></td><td><span class="pill '+r.kind+'">'+action(r)+'</span><small>'+(r.volume?cash(r.amount)+' · ':'')+r.msg+'</small></td><td><button class="mini" onclick="selectRow('+s.i+')">'+(h.n?'编辑':'填写')+'</button></td></tr>'
+ return '<tr><td>'+stockLabel(s)+'</td><td><b>'+dec(q.p)+'</b><small class="'+(chg>0?'up':'dn')+'">'+(chg>0?'+':'')+pct(chg)+'</small></td><td>'+s.metric+' '+(q.m>0?dec(q.m):'—')+'</td><td class="curve">'+(spark(s.code)||'—')+'</td><td>'+(price?'¥'+dec(price):'—')+'<small>'+(price?'第 '+(r.n?r.tier:r.next+1)+' 档':'')+'</small></td><td>'+cn(h.n)+'<small>'+(h.n?pct(r.weight):'')+'</small></td><td><span class="pill '+r.kind+'">'+action(r)+'</span><small>'+(r.volume?cash(r.amount)+' · ':'')+r.msg+'</small></td><td>'+links(s)+'</td></tr>'
  }).join('')):empty('没有符合筛选条件的股票'))+'<small class="note">按实际持仓和剩余预算计算，已持有的股票以此处加减仓提示为准。金额按现价估算，未计费用。点击公司名查看分析。</small>';
  const th=$('poolrows').querySelector('th:nth-child(4)');if(th)th.className='curve'
 }
@@ -447,7 +580,7 @@ function paint(){
  $('info').innerHTML='<span>组合预算　<b>¥1,000,000</b>　 ·　行情 '+days[0]+(days.at(-1)!==days[0]?' 至 '+days.at(-1):'')+'</span><span>每 5 分钟刷新　 ·　'+(reviewing()?'当前复核时段':'下次复核 '+short(review()))+' 10:00–10:30</span>';
  $('warning').innerHTML=[localWarn,fail,!m.priceOK?'持仓行情不全，市值仅供参考，个人买卖提示已暂停。':'',review()>'2027-12-31'?'2028 年起仅排除周末，请核对交易所日历。':''].filter(Boolean).map(t=>'<div class="hint">'+t+'</div>').join('');
  $('notice').textContent=canNotice()?'关闭提醒':'开启提醒';
- reference(ref);personal(m);showPool(m);statusLine()
+ reference(ref);personal(m);showPool(m);statusLine();if($('insight').open)renderInsight()
 }
 $('search').oninput=()=>showPool(model());
 function schedule(){
